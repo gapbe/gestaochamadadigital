@@ -24,7 +24,6 @@
     </style>
   </head>
   <body>
-    <!-- CABEÇALHO -->
     <div class="app-header">
       <div class="d-flex justify-content-between align-items-center px-2">
         <button class="btn btn-sm btn-outline-light" onclick="voltarHome()"><i class="bi bi-house"></i> Menu Principal</button>
@@ -35,7 +34,6 @@
 
     <div class="container">
 
-      <!-- FORMULÁRIO DE CADASTRO -->
       <div class="card p-4">
         <h5 id="titulo-form" class="mb-3 text-primary fw-bold">Criar Novo Usuário</h5>
         <form id="form-user" onsubmit="event.preventDefault(); salvarCRUD();">
@@ -67,19 +65,19 @@
               <div class="perfil-box">
                 <div class="form-check form-switch mb-1">
                   <input class="form-check-input" type="checkbox" value="ADMIN" id="chk_ADMIN" name="chk_perfil">
-                  <label class="form-check-label fw-bold text-danger" for="chk_ADMIN">ADMINISTRADOR (Acesso Total)</label>
+                  <label class="form-check-label fw-bold text-danger" for="chk_ADMIN">ADMINISTRADOR (Acesso Total — 2FA)</label>
                 </div>
                 <div class="form-check form-switch mb-1">
                   <input class="form-check-input" type="checkbox" value="CADASTRO" id="chk_CADASTRO" name="chk_perfil">
-                  <label class="form-check-label" for="chk_CADASTRO">CADASTRO (Efetivo e Setores)</label>
+                  <label class="form-check-label" for="chk_CADASTRO">CADASTRO (Efetivo e Setores — 2FA)</label>
                 </div>
                 <div class="form-check form-switch mb-1">
                   <input class="form-check-input" type="checkbox" value="CHAMADA" id="chk_CHAMADA" name="chk_perfil">
-                  <label class="form-check-label" for="chk_CHAMADA">CHAMADA (Lançamento no Celular)</label>
+                  <label class="form-check-label" for="chk_CHAMADA">CHAMADA (Lançamento no Celular — sem 2FA)</label>
                 </div>
                 <div class="form-check form-switch">
                   <input class="form-check-input" type="checkbox" value="RELATORIO" id="chk_RELATORIO" name="chk_perfil">
-                  <label class="form-check-label" for="chk_RELATORIO">RELATÓRIO (Leitura e Dashboard)</label>
+                  <label class="form-check-label" for="chk_RELATORIO">RELATÓRIO (Leitura e Dashboard — 2FA)</label>
                 </div>
               </div>
             </div>
@@ -94,11 +92,9 @@
         </form>
       </div>
 
-      <!-- TABELA DE USUÁRIOS COM FILTRO REFINADO -->
       <div class="card p-3 mt-4">
         <h5 class="mb-3 fw-bold text-secondary"><i class="bi bi-person-lines-fill"></i> Usuários Ativos</h5>
 
-        <!-- BARRA DE FILTROS REFINADOS EM TEMPO REAL -->
         <div class="row g-2 mb-3 bg-light p-2 rounded border">
           <div class="col-12 col-md-3">
             <input type="text" id="filtroSaram" class="form-control form-control-sm" placeholder="🔍 SARAM / Login..." oninput="filtrarTabelaUsers()">
@@ -128,7 +124,8 @@
                 <th>SARAM / Login</th>
                 <th>Nome</th>
                 <th>Perfil(is)</th>
-                <th class="text-center" width="100">Ações</th>
+                <th class="text-center">2FA</th>
+                <th class="text-center" width="130">Ações</th>
               </tr>
             </thead>
             <tbody id="corpo-tabela"></tbody>
@@ -137,7 +134,6 @@
       </div>
     </div>
 
-    <!-- MODAIS ELEGANTES -->
     <div class="modal fade" id="modalAviso" tabindex="-1">
       <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content">
@@ -155,15 +151,15 @@
 
     <div class="modal fade" id="modalConfirmacao" tabindex="-1">
       <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content border-danger">
-          <div class="modal-header bg-danger text-white">
-            <h5 class="modal-title fw-bold"><i class="bi bi-exclamation-triangle"></i> Atenção</h5>
+        <div class="modal-content border-danger" id="modalConfirmacaoBox">
+          <div class="modal-header bg-danger text-white" id="modalConfirmacaoHeader">
+            <h5 class="modal-title fw-bold" id="modalConfirmacaoTitulo"><i class="bi bi-exclamation-triangle"></i> Atenção</h5>
             <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
           </div>
           <div class="modal-body text-center fs-5 py-4" id="modalConfirmacaoBody"></div>
           <div class="modal-footer d-flex justify-content-between">
             <button type="button" class="btn btn-secondary w-25" data-bs-dismiss="modal">Não</button>
-            <button type="button" class="btn btn-danger w-50" id="btnConfirmaExclusao">Sim, Remover</button>
+            <button type="button" class="btn btn-danger w-50 fw-bold" id="btnConfirmaAcao">Sim, Confirmar</button>
           </div>
         </div>
       </div>
@@ -173,7 +169,10 @@
     <script src="api.js"></script>
     <script>
       let autorLogado = "SISTEMA";
-      let modalAvisoObj, modalConfirmaObj, linhaParaExcluir = null, saramParaExcluir = null;
+      let modalAvisoObj, modalConfirmaObj;
+      let acaoPendente = null;
+      let linhaSelecionada = null;
+      let saramSelecionado = null;
       let todosUsuarios = [];
 
       window.onload = function() {
@@ -302,15 +301,35 @@
         const tbody = document.getElementById('corpo-tabela');
         tbody.innerHTML = '';
         if (lista.length === 0) {
-          tbody.innerHTML = '<tr><td colspan="4" class="text-center text-muted py-3">Nenhum usuário encontrado.</td></tr>';
+          tbody.innerHTML = '<tr><td colspan="5" class="text-center text-muted py-3">Nenhum usuário encontrado.</td></tr>';
         } else {
           const esc = v => (v === undefined || v === null) ? '' : String(v).replace(/'/g, "\\'");
           lista.forEach(u => {
             const badges = (u.perfil || '').split(',').map(p => `<span class="badge bg-secondary me-1">${p.trim()}</span>`).join('');
+
+            let badge2FA = '';
+            if (!u.exige2FA) {
+              badge2FA = '<span class="badge bg-light text-muted border">Isento (Chamada)</span>';
+            } else if (u.possui2FA) {
+              badge2FA = '<span class="badge bg-success"><i class="bi bi-shield-check"></i> Ativo</span>';
+            } else {
+              badge2FA = '<span class="badge bg-warning text-dark"><i class="bi bi-clock-history"></i> Pendente</span>';
+            }
+
+            const btnReset2FA = (u.exige2FA && u.possui2FA)
+              ? `<button class="btn btn-sm btn-outline-warning text-dark py-0 px-1 me-1" title="Resetar 2FA (Google Authenticator)" onclick="abrirConfirmacaoReset2FA('${esc(u.saram)}')"><i class="bi bi-shield-slash"></i></button>`
+              : '';
             const btnEditar = `<button class="btn btn-sm btn-outline-primary py-0 px-1 me-1" title="Editar Usuário" onclick="iniciarEdicao(${u.linha}, '${esc(u.saram)}', '${esc(u.nome)}', '${esc(u.perfil)}')"><i class="bi bi-pencil"></i></button>`;
             const btnExcluir = `<button class="btn btn-sm btn-outline-danger py-0 px-1" title="Excluir Usuário" onclick="abrirConfirmacaoExclusao(${u.linha}, '${esc(u.saram)}')"><i class="bi bi-trash"></i></button>`;
 
-            tbody.innerHTML += `<tr><td class="fw-bold align-middle">${u.saram}</td><td class="align-middle">${u.nome}</td><td class="align-middle">${badges}</td><td class="text-center text-nowrap align-middle">${btnEditar}${btnExcluir}</td></tr>`;
+            tbody.innerHTML += `
+              <tr>
+                <td class="fw-bold align-middle">${u.saram}</td>
+                <td class="align-middle">${u.nome}</td>
+                <td class="align-middle">${badges}</td>
+                <td class="text-center align-middle">${badge2FA}</td>
+                <td class="text-center text-nowrap align-middle">${btnReset2FA}${btnEditar}${btnExcluir}</td>
+              </tr>`;
           });
         }
         document.getElementById('load-tabela').classList.add('d-none');
@@ -354,26 +373,60 @@
       }
 
       function abrirConfirmacaoExclusao(linha, saram) {
-        linhaParaExcluir = linha;
-        saramParaExcluir = saram;
+        acaoPendente = 'EXCLUIR';
+        linhaSelecionada = linha;
+        saramSelecionado = saram;
+
+        document.getElementById('modalConfirmacaoBox').className = 'modal-content border-danger';
+        document.getElementById('modalConfirmacaoHeader').className = 'modal-header bg-danger text-white';
+        document.getElementById('modalConfirmacaoTitulo').innerHTML = '<i class="bi bi-exclamation-triangle"></i> Excluir Usuário';
         document.getElementById('modalConfirmacaoBody').innerHTML = `Tem certeza que deseja apagar o usuário <b>${saram}</b> permanentemente?`;
+        const btn = document.getElementById('btnConfirmaAcao');
+        btn.className = 'btn btn-danger w-50 fw-bold';
+        btn.innerText = 'Sim, Remover';
         modalConfirmaObj.show();
       }
 
-      document.getElementById('btnConfirmaExclusao').addEventListener('click', function() {
+      function abrirConfirmacaoReset2FA(saram) {
+        acaoPendente = 'RESET_2FA';
+        saramSelecionado = saram;
+
+        document.getElementById('modalConfirmacaoBox').className = 'modal-content border-warning';
+        document.getElementById('modalConfirmacaoHeader').className = 'modal-header bg-warning text-dark';
+        document.getElementById('modalConfirmacaoTitulo').innerHTML = '<i class="bi bi-shield-slash"></i> Resetar 2FA';
+        document.getElementById('modalConfirmacaoBody').innerHTML = `Deseja desvincular o Google Authenticator de <b>${saram}</b>?<br><small class="text-muted">No próximo acesso um novo QR Code será gerado.</small>`;
+        const btn = document.getElementById('btnConfirmaAcao');
+        btn.className = 'btn btn-warning text-dark w-50 fw-bold';
+        btn.innerText = 'Sim, Resetar 2FA';
+        modalConfirmaObj.show();
+      }
+
+      document.getElementById('btnConfirmaAcao').addEventListener('click', function() {
         modalConfirmaObj.hide();
         document.getElementById('load-tabela').classList.remove('d-none');
         document.getElementById('tabela-users').classList.add('d-none');
 
-        chamarBackend('excluirUsuario', { linha: linhaParaExcluir, saram: saramParaExcluir, autor: autorLogado })
-          .then(res => {
-            mostrarAviso(res, 'success');
-            carregarTabela();
-          })
-          .catch(e => {
-            mostrarAviso("Erro ao excluir usuário: " + e.message, 'error');
-            carregarTabela();
-          });
+        if (acaoPendente === 'EXCLUIR') {
+          chamarBackend('excluirUsuario', { linha: linhaSelecionada, saram: saramSelecionado, autor: autorLogado })
+            .then(res => {
+              mostrarAviso(res, 'success');
+              carregarTabela();
+            })
+            .catch(e => {
+              mostrarAviso("Erro ao excluir usuário: " + e.message, 'error');
+              carregarTabela();
+            });
+        } else if (acaoPendente === 'RESET_2FA') {
+          chamarBackend('resetar2FAUsuario', { saram: saramSelecionado })
+            .then(res => {
+              mostrarAviso(res, 'success');
+              carregarTabela();
+            })
+            .catch(e => {
+              mostrarAviso("Erro ao resetar 2FA: " + e.message, 'error');
+              carregarTabela();
+            });
+        }
       });
     </script>
   </body>
