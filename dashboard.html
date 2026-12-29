@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="theme-color" content="#0f172a">
+    <link rel="manifest" href="manifest.json">
+    <link rel="apple-touch-icon" href="https://lh3.googleusercontent.com/d/1hLHrX8zWkOv6Z6NRPUGHi2Q1MMisdvcs">
+    <title>Dashboard Tático - GAP-BE</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+      body { background-color: #f4f6f9; font-family: 'Segoe UI', Tahoma, sans-serif; padding-bottom: 30px; }
+      .app-header { background-color: #0f172a; color: white; padding: 15px; border-bottom: 4px solid #3b82f6; }
+      .card { border-radius: 10px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); }
+      .kpi-card { border-radius: 10px; color: white; padding: 18px 10px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); height: 100%; text-align: center; transition: transform 0.2s; }
+      .kpi-card:hover { transform: translateY(-4px); }
+      .kpi-title { font-size: 0.8em; text-transform: uppercase; font-weight: bold; opacity: 0.95; }
+      .kpi-value { font-size: 2.1em; font-weight: bold; margin: 8px 0 0 0; }
+
+      .bg-p { background: linear-gradient(135deg, #10b981, #059669); }
+      .bg-f { background: linear-gradient(135deg, #ef4444, #dc2626); }
+      .bg-sv { background: linear-gradient(135deg, #3b82f6, #2563eb); }
+      .bg-inst { background: linear-gradient(135deg, #8b5cf6, #6d28d9); }
+      .bg-fer { background: linear-gradient(135deg, #f59e0b, #d97706); }
+      .bg-dm { background: linear-gradient(135deg, #6b7280, #4b5563); }
+      .bg-sem { background: linear-gradient(135deg, #475569, #374151); }
+
+      .chart-container { position: relative; height: 320px; width: 100%; }
+    </style>
+  </head>
+  <body>
+    <div class="app-header">
+      <div class="d-flex justify-content-between align-items-center px-2">
+        <button class="btn btn-sm btn-outline-light" onclick="voltarHome()"><i class="bi bi-house"></i> Menu Principal</button>
+        <h5 class="mb-0 fw-bold text-center flex-grow-1"><i class="bi bi-pie-chart-fill"></i> Dashboard Tático</h5>
+        <div style="width: 110px;"></div>
+      </div>
+    </div>
+
+    <div class="container-fluid px-4 mt-4">
+
+      <div class="card p-3 mb-4" id="form-filtros">
+        <div class="row g-3 align-items-end">
+          <div class="col-6 col-md-2">
+            <label class="form-label fw-bold small text-secondary">Data Inicial</label>
+            <input type="date" id="dataInicio" class="form-control border-primary">
+          </div>
+          <div class="col-6 col-md-2">
+            <label class="form-label fw-bold small text-secondary">Data Final</label>
+            <input type="date" id="dataFim" class="form-control border-primary">
+          </div>
+
+          <div class="col-12 col-md-5">
+            <label class="form-label fw-bold small text-secondary">Seção / Fração</label>
+            <input type="text" id="secaoFiltro" list="lista-secoes" class="form-control border-primary" placeholder="Visão Geral (Todas) - Digite para buscar..." autocomplete="off">
+            <datalist id="lista-secoes"></datalist>
+          </div>
+
+          <div class="col-12 col-md-3 d-flex gap-2">
+            <button class="btn btn-outline-secondary w-50 fw-bold" onclick="document.getElementById('secaoFiltro').value=''; buscarDashboard();" title="Limpar Filtro de Seção"><i class="bi bi-eraser"></i> LIMPAR</button>
+            <button class="btn btn-primary w-50 fw-bold" onclick="buscarDashboard()"><i class="bi bi-funnel"></i> FILTRAR</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="text-center py-5" id="load-dash" style="display: none;">
+        <div class="spinner-border text-primary" role="status" style="width: 3rem; height: 3rem;"></div>
+        <p class="mt-3 text-muted fw-bold">Processando dados oficiais no servidor...</p>
+      </div>
+
+      <div id="erro-dash" class="alert alert-danger text-center" style="display: none;"></div>
+
+      <div id="painel-dash" style="display: none;">
+
+        <div class="row g-3 mb-4">
+          <div class="col-6 col-sm-4 col-lg"><div class="kpi-card bg-p"><div class="kpi-title">Presenças</div><h3 class="kpi-value" id="kpi-P">0</h3></div></div>
+          <div class="col-6 col-sm-4 col-lg"><div class="kpi-card bg-f"><div class="kpi-title">Faltas</div><h3 class="kpi-value" id="kpi-F">0</h3></div></div>
+          <div class="col-6 col-sm-4 col-lg"><div class="kpi-card bg-sv"><div class="kpi-title">Sv/Form</div><h3 class="kpi-value" id="kpi-SV">0</h3></div></div>
+          <div class="col-6 col-sm-4 col-lg"><div class="kpi-card bg-inst"><div class="kpi-title">Inst/Com</div><h3 class="kpi-value" id="kpi-INST-COM">0</h3></div></div>
+          <div class="col-6 col-sm-4 col-lg"><div class="kpi-card bg-fer"><div class="kpi-title">Férias/Lic</div><h3 class="kpi-value" id="kpi-FER-LIC">0</h3></div></div>
+          <div class="col-6 col-sm-4 col-lg"><div class="kpi-card bg-dm"><div class="kpi-title">Dispensas</div><h3 class="kpi-value" id="kpi-DM">0</h3></div></div>
+          <div class="col-6 col-sm-4 col-lg"><div class="kpi-card bg-sem"><div class="kpi-title">Sem Registro</div><h3 class="kpi-value" id="kpi-Sem">0</h3></div></div>
+        </div>
+
+        <div class="alert alert-light border d-flex justify-content-between align-items-center mb-4 py-2 px-3 shadow-sm">
+          <span class="text-secondary fw-bold small"><i class="bi bi-info-circle text-primary"></i> Resumo de Lançamentos do Período:</span>
+          <div>
+            <span class="badge bg-primary fs-6 me-2">Computados: <span id="lbl-lancados">0</span></span>
+            <span class="badge bg-dark fs-6">Efetivo Cadastrado: <span id="lbl-cadastrado">0</span></span>
+          </div>
+        </div>
+
+        <div class="row g-3">
+          <div class="col-12 col-lg-5">
+            <div class="card p-3 h-100 border-top border-4 border-primary">
+              <h6 class="fw-bold text-secondary text-center mb-3">Distribuição do Efetivo</h6>
+              <div class="chart-container"><canvas id="chartStatus"></canvas></div>
+            </div>
+          </div>
+          <div class="col-12 col-lg-7">
+            <div class="card p-3 h-100 border-top border-4 border-danger">
+              <h6 class="fw-bold text-secondary text-center mb-3">Ranking de Faltas por Seção</h6>
+              <div class="chart-container"><canvas id="chartFaltas"></canvas></div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <script src="api.js"></script>
+    <script>
+      let chartStatusObj = null;
+      let chartFaltasObj = null;
+
+      window.onload = function() {
+        if (!exigirSessao()) return;
+
+        const hoje = new Date();
+        const ano = hoje.getFullYear();
+        const mes = String(hoje.getMonth() + 1).padStart(2, '0');
+        const dia = String(hoje.getDate()).padStart(2, '0');
+        const hojeDataLocal = `${ano}-${mes}-${dia}`;
+
+        document.getElementById('dataInicio').value = hojeDataLocal;
+        document.getElementById('dataFim').value = hojeDataLocal;
+
+        chamarBackend('obterSetores')
+          .then(setores => {
+            const dl = document.getElementById('lista-secoes');
+            dl.innerHTML = '';
+            (setores || []).forEach(s => dl.innerHTML += `<option value="${s.nome}">`);
+            buscarDashboard();
+          })
+          .catch(() => {
+            buscarDashboard();
+          });
+      };
+
+      function buscarDashboard() {
+        const filtros = {
+          dataInicio: document.getElementById('dataInicio').value,
+          dataFim: document.getElementById('dataFim').value,
+          secao: document.getElementById('secaoFiltro').value.toUpperCase().trim()
+        };
+
+        document.getElementById('load-dash').style.display = 'block';
+        document.getElementById('painel-dash').style.display = 'none';
+        document.getElementById('erro-dash').style.display = 'none';
+
+        chamarBackend('obterDadosDashboard', { filtros: filtros })
+          .then(renderizarDashboard)
+          .catch(e => {
+            document.getElementById('load-dash').style.display = 'none';
+            const elErro = document.getElementById('erro-dash');
+            elErro.innerText = "Erro ao carregar dashboard: " + e.message;
+            elErro.style.display = 'block';
+          });
+      }
+
+      function renderizarDashboard(res) {
+        document.getElementById('load-dash').style.display = 'none';
+        document.getElementById('painel-dash').style.display = 'block';
+
+        const k = res.kpis || {};
+        const instCom = k.INST_COM ?? 0;
+        const ferLic = k.FER_LIC ?? k.FER ?? 0;
+
+        document.getElementById('kpi-P').innerText = k.P ?? 0;
+        document.getElementById('kpi-F').innerText = k.F ?? 0;
+        document.getElementById('kpi-SV').innerText = k.SV ?? 0;
+        document.getElementById('kpi-INST-COM').innerText = instCom;
+        document.getElementById('kpi-FER-LIC').innerText = ferLic;
+        document.getElementById('kpi-DM').innerText = k.DM ?? 0;
+        document.getElementById('kpi-Sem').innerText = k.semRegistro ?? 0;
+
+        document.getElementById('lbl-lancados').innerText = k.totalLancados ?? 0;
+        document.getElementById('lbl-cadastrado').innerText = k.totalCadastrado ?? 0;
+
+        renderizarGraficos({ ...k, INST_COM: instCom, FER_LIC: ferLic }, res.faltasPorSecao || {});
+      }
+
+      function renderizarGraficos(kpis, faltasMap) {
+        if (chartStatusObj) chartStatusObj.destroy();
+        if (chartFaltasObj) chartFaltasObj.destroy();
+
+        const ctxStatus = document.getElementById('chartStatus').getContext('2d');
+        chartStatusObj = new Chart(ctxStatus, {
+          type: 'doughnut',
+          data: {
+            labels: ['Presenças', 'Faltas', 'Serviço/Form', 'Inst/Comissão', 'Férias/Licenças', 'Dispensas', 'Sem Registro'],
+            datasets: [{
+              data: [kpis.P || 0, kpis.F || 0, kpis.SV || 0, kpis.INST_COM || 0, kpis.FER_LIC || 0, kpis.DM || 0, kpis.semRegistro || 0],
+              backgroundColor: ['#10b981', '#ef4444', '#3b82f6', '#8b5cf6', '#f59e0b', '#6b7280', '#475569'],
+              borderWidth: 0,
+              hoverOffset: 6
+            }]
+          },
+          options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } }
+        });
+
+        let secoesOrdenadas = Object.keys(faltasMap).sort((a, b) => faltasMap[b] - faltasMap[a]);
+        let faltasData = secoesOrdenadas.map(s => faltasMap[s]);
+
+        const ctxFaltas = document.getElementById('chartFaltas').getContext('2d');
+        if (secoesOrdenadas.length === 0) {
+          secoesOrdenadas = ['Nenhuma falta registrada'];
+          faltasData = [0];
+        }
+
+        chartFaltasObj = new Chart(ctxFaltas, {
+          type: 'bar',
+          data: {
+            labels: secoesOrdenadas,
+            datasets: [{
+              label: 'Faltas Computadas',
+              data: faltasData,
+              backgroundColor: '#ef4444',
+              borderRadius: 6
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } },
+            plugins: { legend: { display: false } }
+          }
+        });
+      }
+    </script>
+  </body>
+</html>
