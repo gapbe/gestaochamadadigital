@@ -13,6 +13,7 @@
 
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css">
+    <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
     <style>
       body {
         background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
@@ -28,19 +29,19 @@
         border-radius: 20px;
         box-shadow: 0 15px 35px rgba(0, 0, 0, 0.3);
         width: 100%;
-        max-width: 420px;
+        max-width: 430px;
         overflow: hidden;
       }
       .login-header {
         background: #1e3a8a;
         color: white;
-        padding: 30px 20px;
+        padding: 28px 20px;
         text-align: center;
         border-bottom: 5px solid #3b82f6;
       }
       .logo-box {
-        width: 110px;
-        height: 110px;
+        width: 105px;
+        height: 105px;
         background: transparent;
         margin: 0 auto 10px auto;
         display: flex;
@@ -70,11 +71,7 @@
         background: #1d4ed8;
         transform: translateY(-2px);
       }
-
-      /* --- CSS DO OLHO MÁGICO --- */
-      .password-container {
-        position: relative;
-      }
+      .password-container { position: relative; }
       .password-toggle {
         position: absolute;
         top: 50%;
@@ -85,8 +82,22 @@
         z-index: 10;
         font-size: 1.2rem;
       }
-      .password-toggle:hover {
-        color: #1e3a8a;
+      .password-toggle:hover { color: #1e3a8a; }
+      .qr-box {
+        display: flex;
+        justify-content: center;
+        padding: 12px;
+        background: #ffffff;
+        border: 1px solid #dee2e6;
+        border-radius: 10px;
+        width: fit-content;
+        margin: 0 auto;
+      }
+      .input-totp {
+        letter-spacing: 0.45em;
+        font-size: 1.5rem;
+        font-weight: bold;
+        text-align: center;
       }
     </style>
   </head>
@@ -101,15 +112,15 @@
       </div>
 
       <div class="p-4">
+        <!-- ETAPA 1: USUÁRIO E SENHA -->
         <form id="form-login" onsubmit="event.preventDefault(); efetuarLogin();">
           <div class="mb-3">
-            <label class="form-label fw-bold text-secondary"><i class="bi bi-person-badge"></i> Usuário</label>
-            <input type="text" id="usuario" class="form-control form-control-lg fs-6" placeholder="Digite seu usuário..." autocomplete="username" required oninput="this.value = this.value.toUpperCase()">
+            <label class="form-label fw-bold text-secondary"><i class="bi bi-person-badge"></i> Usuário / SARAM</label>
+            <input type="text" id="usuario" class="form-control form-control-lg fs-6" placeholder="Digite seu usuário..." autocomplete="username" required oninput="this.value = this.value.toUpperCase().replace(/\s/g, '')">
           </div>
 
           <div class="mb-4">
             <label class="form-label fw-bold text-secondary"><i class="bi bi-key-fill"></i> Senha de Acesso</label>
-
             <div class="password-container">
               <input type="password" id="senha" class="form-control form-control-lg fs-6" placeholder="Digite sua senha..." style="padding-right: 45px;" autocomplete="current-password" required>
               <i class="bi bi-eye-slash-fill password-toggle" id="toggleSenha" onclick="alternarSenha()"></i>
@@ -118,6 +129,47 @@
 
           <button type="submit" class="btn btn-primary w-100 btn-login shadow" id="btn-entrar">
             <i class="bi bi-box-arrow-in-right"></i> ENTRAR NO SISTEMA
+          </button>
+        </form>
+
+        <!-- ETAPA 2: AUTENTICAÇÃO EM DOIS FATORES (ADMIN / CADASTRO / RELATORIO) -->
+        <form id="form-2fa" class="d-none" onsubmit="event.preventDefault(); validarCodigo2FA();">
+          <div class="text-center mb-3">
+            <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-3 py-2 mb-2">
+              <i class="bi bi-shield-lock-fill"></i> Verificação em 2 Etapas
+            </span>
+            <h6 class="fw-bold text-dark mb-1" id="nome-2fa"></h6>
+            <p class="small text-muted mb-0" id="msg-instrucao-2fa"></p>
+          </div>
+
+          <!-- BLOCO DE PAREAMENTO (EXIBIDO APENAS NO 1º ACESSO OU APÓS RESET) -->
+          <div id="bloco-qrcode" class="d-none mb-3 text-center">
+            <div class="qr-box shadow-sm mb-2">
+              <div id="qrcode-container"></div>
+            </div>
+            <div class="bg-light border rounded p-2 small">
+              <div class="text-muted mb-1">Ou digite a chave manualmente no Google Authenticator:</div>
+              <div class="d-flex align-items-center justify-content-center gap-2">
+                <code id="chave-manual-2fa" class="fw-bold text-dark fs-6"></code>
+                <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2" onclick="copiarChaveManual()" title="Copiar chave">
+                  <i class="bi bi-clipboard"></i>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label fw-bold text-secondary small">Código do Google Authenticator (6 dígitos)</label>
+            <input type="text" id="codigo-2fa" class="form-control form-control-lg input-totp"
+                   inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="000000"
+                   oninput="this.value = this.value.replace(/\D/g, '').slice(0, 6)">
+          </div>
+
+          <button type="submit" class="btn btn-primary w-100 btn-login shadow mb-2" id="btn-validar-2fa">
+            <i class="bi bi-shield-check"></i> VALIDAR CÓDIGO
+          </button>
+          <button type="button" class="btn btn-outline-secondary w-100 btn-sm fw-bold" onclick="voltarParaLogin()">
+            <i class="bi bi-arrow-left"></i> Voltar ao Login
           </button>
         </form>
       </div>
@@ -142,13 +194,19 @@
     <script src="api.js"></script>
     <script>
       let modalErroObj;
+      let desafioTokenAtual = "";
 
       window.onload = function() {
         modalErroObj = new bootstrap.Modal(document.getElementById('modalErro'));
-        if (sessionStorage.getItem('gap_perfil')) {
+        if (sessionStorage.getItem('gap_perfil') && sessionStorage.getItem('gap_token')) {
           navegarPara('home');
         }
       };
+
+      function mostrarErro(msg) {
+        document.getElementById('msgErro').innerText = msg;
+        modalErroObj.show();
+      }
 
       function alternarSenha() {
         const inputSenha = document.getElementById("senha");
@@ -162,14 +220,21 @@
         }
       }
 
+      function salvarSessaoEEntrar(saram, nome, perfil, token) {
+        sessionStorage.setItem('gap_saram', saram);
+        sessionStorage.setItem('gap_usuario', nome);
+        sessionStorage.setItem('gap_perfil', perfil);
+        sessionStorage.setItem('gap_token', token);
+        navegarPara('home');
+      }
+
       function efetuarLogin() {
         const user = document.getElementById('usuario').value.trim().toUpperCase();
         const pass = document.getElementById('senha').value;
         const btn = document.getElementById('btn-entrar');
 
         if (!user || !pass.trim()) {
-          document.getElementById('msgErro').innerText = "Preencha o Usuário e a Senha.";
-          modalErroObj.show();
+          mostrarErro("Preencha o Usuário e a Senha.");
           return;
         }
 
@@ -178,24 +243,109 @@
 
         chamarBackend('autenticarUsuario', { usuario: user, senha: pass })
           .then(res => {
-            if (res && res.sucesso) {
-              sessionStorage.setItem('gap_usuario', res.nome);
-              sessionStorage.setItem('gap_saram', user);
-              sessionStorage.setItem('gap_perfil', res.perfil);
-              navegarPara('home');
+            btn.disabled = false;
+            btn.innerHTML = '<i class="bi bi-box-arrow-in-right"></i> ENTRAR NO SISTEMA';
+
+            if (!res || !res.sucesso) {
+              mostrarErro((res && res.mensagem) ? res.mensagem : "Usuário ou senha inválidos.");
+              return;
+            }
+
+            if (res.requer2FA) {
+              abrirEtapa2FA(res);
             } else {
-              document.getElementById('msgErro').innerText = (res && res.mensagem) ? res.mensagem : "Usuário ou senha inválidos.";
-              modalErroObj.show();
-              btn.disabled = false;
-              btn.innerHTML = '<i class="bi bi-box-arrow-in-right"></i> ENTRAR NO SISTEMA';
+              // Perfil exclusivo CHAMADA entra direto
+              salvarSessaoEEntrar(res.saram || user, res.nome, res.perfil, res.sessionToken);
             }
           })
           .catch(e => {
-            document.getElementById('msgErro').innerText = "Erro no servidor: " + e.message;
-            modalErroObj.show();
+            mostrarErro("Erro no servidor: " + e.message);
             btn.disabled = false;
             btn.innerHTML = '<i class="bi bi-box-arrow-in-right"></i> ENTRAR NO SISTEMA';
           });
+      }
+
+      function abrirEtapa2FA(res) {
+        desafioTokenAtual = res.desafioToken;
+        document.getElementById('form-login').classList.add('d-none');
+        document.getElementById('form-2fa').classList.remove('d-none');
+
+        document.getElementById('nome-2fa').innerText = res.nome || res.saram;
+        document.getElementById('msg-instrucao-2fa').innerText = res.mensagem || "";
+        document.getElementById('codigo-2fa').value = "";
+
+        const blocoQr = document.getElementById('bloco-qrcode');
+        const qrContainer = document.getElementById('qrcode-container');
+        qrContainer.innerHTML = "";
+
+        if (res.precisaConfigurar2FA && res.otpauthUri) {
+          blocoQr.classList.remove('d-none');
+          document.getElementById('chave-manual-2fa').innerText = res.segredoManual || "";
+          new QRCode(qrContainer, {
+            text: res.otpauthUri,
+            width: 190,
+            height: 190,
+            correctLevel: QRCode.CorrectLevel.M
+          });
+        } else {
+          blocoQr.classList.add('d-none');
+        }
+
+        document.getElementById('codigo-2fa').focus();
+      }
+
+      function validarCodigo2FA() {
+        const codigo = document.getElementById('codigo-2fa').value.replace(/\D/g, '');
+        const btn = document.getElementById('btn-validar-2fa');
+
+        if (codigo.length !== 6) {
+          mostrarErro("Informe os 6 dígitos numéricos do Google Authenticator.");
+          return;
+        }
+
+        btn.disabled = true;
+        btn.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Validando...';
+
+        chamarBackend('confirmar2FA', { desafioToken: desafioTokenAtual, codigo: codigo })
+          .then(res => {
+            btn.disabled = false;
+            btn.innerHTML = '<i class="bi bi-shield-check"></i> VALIDAR CÓDIGO';
+
+            if (res && res.sucesso) {
+              salvarSessaoEEntrar(res.saram, res.nome, res.perfil, res.sessionToken);
+            } else {
+              mostrarErro((res && res.mensagem) ? res.mensagem : "Código inválido.");
+              document.getElementById('codigo-2fa').value = "";
+              if (res && res.expirado) {
+                voltarParaLogin();
+              } else {
+                document.getElementById('codigo-2fa').focus();
+              }
+            }
+          })
+          .catch(e => {
+            mostrarErro("Erro na validação 2FA: " + e.message);
+            btn.disabled = false;
+            btn.innerHTML = '<i class="bi bi-shield-check"></i> VALIDAR CÓDIGO';
+          });
+      }
+
+      function voltarParaLogin() {
+        desafioTokenAtual = "";
+        document.getElementById('form-2fa').classList.add('d-none');
+        document.getElementById('form-login').classList.remove('d-none');
+        document.getElementById('senha').value = "";
+        document.getElementById('codigo-2fa').value = "";
+        document.getElementById('qrcode-container').innerHTML = "";
+        document.getElementById('usuario').focus();
+      }
+
+      function copiarChaveManual() {
+        const chave = document.getElementById('chave-manual-2fa').innerText.trim();
+        if (!chave) return;
+        navigator.clipboard.writeText(chave).then(() => {
+          alert("Chave copiada! Cole no Google Authenticator em 'Inserir chave de configuração'.");
+        }).catch(() => {});
       }
     </script>
   </body>
