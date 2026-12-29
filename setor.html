@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="theme-color" content="#4a148c">
+    <link rel="manifest" href="manifest.json">
+    <link rel="apple-touch-icon" href="https://lh3.googleusercontent.com/d/1hLHrX8zWkOv6Z6NRPUGHi2Q1MMisdvcs">
+    <title>Setores - GAP-BE</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css">
+    <style>
+      body { background-color: #f4f6f9; font-family: 'Segoe UI', Tahoma, sans-serif; padding-bottom: 30px; }
+      .app-header { background-color: #4a148c; color: white; padding: 15px; border-bottom: 4px solid #38006b; }
+      .card { border-radius: 10px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); margin-top: 20px; }
+      .table-sm td, .table-sm th { font-size: 0.9em; vertical-align: middle; }
+    </style>
+  </head>
+  <body>
+
+    <!-- CABEÇALHO -->
+    <div class="app-header">
+      <div class="d-flex justify-content-between align-items-center px-2">
+        <button class="btn btn-sm btn-outline-light" onclick="voltarHome()"><i class="bi bi-house"></i> Menu Principal</button>
+        <h5 class="mb-0 fw-bold text-center flex-grow-1"><i class="bi bi-building-gear"></i> Gestão de Setores</h5>
+        <div style="width: 110px;"></div>
+      </div>
+    </div>
+
+    <div class="container">
+      <!-- FORMULÁRIO -->
+      <div class="card p-4">
+        <h5 id="titulo-form" class="mb-3 fw-bold" style="color: #4a148c;">Novo Setor / Fração</h5>
+        <form id="form-setor" onsubmit="event.preventDefault(); salvarCRUD();">
+          <input type="hidden" id="linha-edicao" value="">
+
+          <div class="mb-4">
+            <label class="form-label fw-bold text-secondary">Nome do Setor</label>
+            <input type="text" id="nomeSetor" class="form-control form-control-lg fs-6" placeholder="Ex: ACI, SEÇÃO DE PESSOAL..." required oninput="this.value = this.value.toUpperCase()">
+          </div>
+
+          <div class="d-flex gap-2">
+            <button type="button" class="btn w-100 fw-bold text-white shadow-sm" style="background-color: #4a148c;" id="btn-salvar" onclick="salvarCRUD()">
+              <i class="bi bi-save"></i> CADASTRAR
+            </button>
+            <button type="button" class="btn btn-secondary w-50 fw-bold d-none" id="btn-cancelar" onclick="cancelarEdicao()">CANCELAR</button>
+          </div>
+        </form>
+      </div>
+
+      <!-- TABELA -->
+      <div class="card p-3 mt-4">
+        <h5 class="mb-3 fw-bold text-secondary"><i class="bi bi-list-ul"></i> Setores Cadastrados</h5>
+
+        <!-- Filtro em tempo real -->
+        <div class="mb-3">
+          <input type="text" id="buscaSetor" placeholder="🔍 Filtrar setor pelo nome..." class="form-control bg-light" oninput="filtrarTabela()">
+        </div>
+
+        <div class="text-center py-3" id="load-tabela"><div class="spinner-border" style="color: #4a148c;" role="status"></div></div>
+
+        <div class="table-responsive">
+          <table class="table table-striped table-hover table-sm d-none" id="tabela-setores">
+            <thead class="table-dark"><tr><th>Nome Oficial do Setor</th><th class="text-center" width="120">Ações</th></tr></thead>
+            <tbody id="corpo-tabela"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- MODAIS DE AVISO E CONFIRMAÇÃO -->
+    <div class="modal fade" id="modalAviso" tabindex="-1">
+      <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+          <div class="modal-header bg-success text-white" id="modalAvisoHeader">
+            <h5 class="modal-title fw-bold"><i class="bi bi-check-circle"></i> Sucesso</h5>
+            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+          </div>
+          <div class="modal-body text-center fs-5 py-4" id="modalAvisoBody"></div>
+          <div class="modal-footer justify-content-center">
+            <button type="button" class="btn btn-secondary w-50" data-bs-dismiss="modal">OK</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal fade" id="modalConfirmacao" tabindex="-1">
+      <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-danger">
+          <div class="modal-header bg-danger text-white">
+            <h5 class="modal-title fw-bold"><i class="bi bi-exclamation-triangle"></i> Atenção</h5>
+            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+          </div>
+          <div class="modal-body text-center fs-5 py-4" id="modalConfirmacaoBody"></div>
+          <div class="modal-footer d-flex justify-content-between">
+            <button type="button" class="btn btn-secondary w-25" data-bs-dismiss="modal">Não</button>
+            <button type="button" class="btn btn-danger w-50" id="btnConfirmaExclusao">Sim, Remover</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="api.js"></script>
+    <script>
+      let autorLogado = "SISTEMA";
+      let modalAvisoObj, modalConfirmaObj, linhaParaExcluir = null, nomeParaExcluir = null;
+      let todosSetores = [];
+
+      window.onload = function() {
+        if (!exigirSessao()) return;
+
+        autorLogado = sessionStorage.getItem('gap_usuario') || "SISTEMA";
+        modalAvisoObj = new bootstrap.Modal(document.getElementById('modalAviso'));
+        modalConfirmaObj = new bootstrap.Modal(document.getElementById('modalConfirmacao'));
+        carregarTabela();
+      };
+
+      function mostrarAviso(msg, tipo = 'success') {
+        const header = document.getElementById('modalAvisoHeader');
+        if (tipo === 'error') {
+          header.className = 'modal-header bg-danger text-white';
+          header.innerHTML = '<h5 class="modal-title fw-bold"><i class="bi bi-exclamation-octagon"></i> Erro</h5><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>';
+        } else {
+          header.className = 'modal-header bg-success text-white';
+          header.innerHTML = '<h5 class="modal-title fw-bold"><i class="bi bi-check-circle"></i> Sucesso</h5><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>';
+        }
+        document.getElementById('modalAvisoBody').innerHTML = msg;
+        modalAvisoObj.show();
+      }
+
+      function salvarCRUD() {
+        const linha = document.getElementById('linha-edicao').value;
+        const nome = document.getElementById('nomeSetor').value;
+
+        if (!nome.trim()) {
+          mostrarAviso("Preencha o nome do Setor.", "error");
+          return;
+        }
+
+        const btn = document.getElementById('btn-salvar');
+        btn.disabled = true;
+        btn.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Processando...';
+
+        const dados = { linha: linha, nome: nome };
+
+        if (linha === "") {
+          chamarBackend('salvarSetor', { dados: dados, autor: autorLogado })
+            .then(res => {
+              mostrarAviso(res, 'success');
+              cancelarEdicao();
+              carregarTabela();
+            })
+            .catch(e => {
+              mostrarAviso(e.message, 'error');
+              btn.disabled = false;
+              btn.innerHTML = '<i class="bi bi-save"></i> CADASTRAR';
+            });
+        } else {
+          chamarBackend('atualizarSetor', { dados: dados, autor: autorLogado })
+            .then(res => {
+              mostrarAviso(res, 'success');
+              cancelarEdicao();
+              carregarTabela();
+            })
+            .catch(e => {
+              mostrarAviso(e.message, 'error');
+              btn.disabled = false;
+              btn.innerHTML = '<i class="bi bi-arrow-repeat"></i> ATUALIZAR';
+            });
+        }
+      }
+
+      function carregarTabela() {
+        document.getElementById('load-tabela').classList.remove('d-none');
+        document.getElementById('tabela-setores').classList.add('d-none');
+        chamarBackend('obterSetores')
+          .then(setores => {
+            todosSetores = setores || [];
+            filtrarTabela();
+          })
+          .catch(e => {
+            document.getElementById('load-tabela').classList.add('d-none');
+            mostrarAviso("Erro ao carregar setores: " + e.message, 'error');
+          });
+      }
+
+      function filtrarTabela() {
+        const termo = document.getElementById('buscaSetor').value.toUpperCase().trim();
+        const filtrados = todosSetores.filter(s => s.nome && s.nome.toUpperCase().includes(termo));
+        renderizarTabela(filtrados);
+      }
+
+      function renderizarTabela(lista) {
+        const tbody = document.getElementById('corpo-tabela');
+        tbody.innerHTML = '';
+        if (lista.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="2" class="text-center text-muted py-3">Nenhum setor encontrado.</td></tr>';
+        } else {
+          const esc = v => (v === undefined || v === null) ? '' : String(v).replace(/'/g, "\\'");
+          lista.forEach(s => {
+            const btnEditar = `<button class="btn btn-sm btn-outline-primary py-0 px-1 me-1" onclick="iniciarEdicao(${s.linha}, '${esc(s.nome)}')"><i class="bi bi-pencil"></i></button>`;
+            const btnExcluir = `<button class="btn btn-sm btn-outline-danger py-0 px-1" onclick="abrirConfirmacaoExclusao(${s.linha}, '${esc(s.nome)}')"><i class="bi bi-trash"></i></button>`;
+            tbody.innerHTML += `<tr><td class="fw-bold align-middle">${s.nome}</td><td class="text-center text-nowrap align-middle">${btnEditar}${btnExcluir}</td></tr>`;
+          });
+        }
+        document.getElementById('load-tabela').classList.add('d-none');
+        document.getElementById('tabela-setores').classList.remove('d-none');
+      }
+
+      function iniciarEdicao(linha, nome) {
+        window.scrollTo(0, 0);
+        document.getElementById('titulo-form').innerText = "Editar Setor";
+        document.getElementById('linha-edicao').value = linha;
+        document.getElementById('nomeSetor').value = nome;
+        const btnSalvar = document.getElementById('btn-salvar');
+        btnSalvar.innerHTML = '<i class="bi bi-arrow-repeat"></i> ATUALIZAR';
+        document.getElementById('btn-cancelar').classList.remove('d-none');
+      }
+
+      function cancelarEdicao() {
+        document.getElementById('form-setor').reset();
+        document.getElementById('linha-edicao').value = "";
+        document.getElementById('titulo-form').innerText = "Novo Setor / Fração";
+        const btnSalvar = document.getElementById('btn-salvar');
+        btnSalvar.disabled = false;
+        btnSalvar.innerHTML = '<i class="bi bi-save"></i> CADASTRAR';
+        document.getElementById('btn-cancelar').classList.add('d-none');
+      }
+
+      function abrirConfirmacaoExclusao(linha, nome) {
+        linhaParaExcluir = linha;
+        nomeParaExcluir = nome;
+        document.getElementById('modalConfirmacaoBody').innerHTML = `Tem certeza que deseja apagar o setor <b>${nome}</b> do sistema?`;
+        modalConfirmaObj.show();
+      }
+
+      document.getElementById('btnConfirmaExclusao').addEventListener('click', function() {
+        modalConfirmaObj.hide();
+        document.getElementById('load-tabela').classList.remove('d-none');
+        document.getElementById('tabela-setores').classList.add('d-none');
+        chamarBackend('excluirSetor', { linha: linhaParaExcluir, nome: nomeParaExcluir, autor: autorLogado })
+          .then(resposta => {
+            mostrarAviso(resposta, 'success');
+            carregarTabela();
+          })
+          .catch(e => {
+            mostrarAviso("Erro ao excluir setor: " + e.message, 'error');
+            carregarTabela();
+          });
+      });
+    </script>
+  </body>
+</html>
