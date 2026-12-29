@@ -1,171 +1,168 @@
 <!DOCTYPE html>
-<html>
+<html lang="pt-BR">
 <head>
   <meta charset="UTF-8">
-  <script>
-    // ⚙️ CONFIGURAÇÃO DA OM (Insira a URL que você gerou no Passo 1)
-    const OM_CONFIG = {
-      API_URL: "https://script.google.com/macros/s/AKfycbz_ONRFnRs0ry1TrIZj1i2Yq7nNz-HBjT6pPStQbPA-nIae4HxAm_5ZtwhaM4XbT2bfMw/exec",
-      SIGLA: "GAP-BE",
-      LOGO_URL: "https://lh3.googleusercontent.com/d/1hLHrX8zWkOv6Z6NRPUGHi2Q1MMisdvcs",
-      COR_PRIMARIA: "#0f172a"
-    };
-
-    // Geração do PWA
-    document.addEventListener("DOMContentLoaded", function() {
-      const manifest = {
-        "name": "Sistema de Gestão " + OM_CONFIG.SIGLA,
-        "short_name": "Gestão",
-        "start_url": window.location.href, 
-        "display": "standalone", 
-        "background_color": "#f4f6f9",
-        "theme_color": OM_CONFIG.COR_PRIMARIA,
-        "icons": [{ "src": OM_CONFIG.LOGO_URL, "sizes": "512x512", "type": "image/png" }]
-      };
-      const blob = new Blob([JSON.stringify(manifest)], {type: 'application/json'});
-      document.querySelector('head').insertAdjacentHTML('beforeend', `<link rel="manifest" href="${URL.createObjectURL(blob)}">`);
-    });
-  </script>
-  
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Gestão GAP-BE">
+  <meta name="theme-color" content="#1A365D">
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="https://lh3.googleusercontent.com/d/1hLHrX8zWkOv6Z6NRPUGHi2Q1MMisdvcs">
+  <title>Login - GAP-BE</title>
+
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css">
-  
+
   <style>
-    body { background-color: #f4f6f9; font-family: 'Segoe UI', sans-serif; padding-bottom: 30px; }
-    .app-header { background-color: #0f172a; color: white; padding: 15px; border-bottom: 4px solid #3b82f6; }
-    
-    /* Sistema de Navegação (Oculta tudo, mostra só o Login no início) */
-    #tela-login { display: block; }
-    #tela-home, #tela-usuarios { display: none; }
+    body {
+      background: linear-gradient(135deg, #0f172a 0%, #1A365D 60%, #2B6CB0 100%);
+      font-family: 'Segoe UI', Tahoma, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .login-card {
+      width: 100%;
+      max-width: 410px;
+      border: none;
+      border-radius: 16px;
+      box-shadow: 0 15px 35px rgba(0, 0, 0, 0.35);
+      overflow: hidden;
+    }
+    .login-header {
+      background-color: #1A365D;
+      color: white;
+      padding: 28px 20px 22px;
+      text-align: center;
+      border-bottom: 4px solid #2B6CB0;
+    }
+    .logo-om {
+      width: 78px;
+      height: 78px;
+      object-fit: contain;
+      margin-bottom: 10px;
+      background: white;
+      border-radius: 50%;
+      padding: 6px;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.25);
+    }
   </style>
 </head>
 <body>
 
-  <!-- CABEÇALHO GLOBAL -->
-  <div class="app-header">
-    <div class="d-flex justify-content-between align-items-center px-2">
-      <h5 class="mb-0 fw-bold text-center flex-grow-1"><i class="bi bi-shield-check"></i> Gestão <span id="sigla-header"></span></h5>
-      <button id="btn-sair" class="btn btn-sm btn-outline-light d-none" onclick="encerrarSessao()">Sair</button>
+  <div class="card login-card">
+    <div class="login-header">
+      <img src="https://lh3.googleusercontent.com/d/1hLHrX8zWkOv6Z6NRPUGHi2Q1MMisdvcs" alt="Brasão GAP-BE" class="logo-om">
+      <h5 class="fw-bold mb-0">Sistema Integrado de Chamada</h5>
+      <small class="text-light opacity-75">Grupamento de Apoio de Belém (GAP-BE)</small>
+    </div>
+
+    <div class="card-body p-4 bg-white">
+      <div id="alerta-login" class="alert alert-danger d-none text-center small py-2 mb-3"></div>
+
+      <form id="form-login" onsubmit="autenticar(event)">
+        <div class="mb-3">
+          <label for="input-usuario" class="form-label fw-bold text-secondary small">
+            <i class="bi bi-person-badge"></i> USUÁRIO / SARAM
+          </label>
+          <input type="text" id="input-usuario" class="form-control form-control-lg"
+                 placeholder="Digite seu SARAM ou usuário" autocomplete="username" required
+                 oninput="this.value = this.value.toUpperCase()">
+        </div>
+
+        <div class="mb-4">
+          <label for="input-senha" class="form-label fw-bold text-secondary small">
+            <i class="bi bi-lock"></i> SENHA
+          </label>
+          <div class="input-group input-group-lg">
+            <input type="password" id="input-senha" class="form-control"
+                   placeholder="Digite sua senha" autocomplete="current-password" required>
+            <button type="button" class="btn btn-outline-secondary" onclick="alternarSenha()" title="Mostrar/Ocultar senha">
+              <i class="bi bi-eye" id="icone-olho"></i>
+            </button>
+          </div>
+        </div>
+
+        <button type="submit" id="btn-login" class="btn btn-primary w-100 fw-bold py-2 fs-5 shadow-sm">
+          <i class="bi bi-box-arrow-in-right"></i> ENTRAR
+        </button>
+      </form>
+    </div>
+
+    <div class="card-footer bg-light text-center text-muted small py-2">
+      GAP-BE &copy; Comando e Controle
     </div>
   </div>
 
-  <div class="container mt-4">
-    
-    <!-- 1. TELA DE LOGIN -->
-    <div id="tela-login" class="card p-4 shadow-sm mx-auto" style="max-width: 400px;">
-      <div class="text-center mb-4">
-        <i class="bi bi-person-bounding-box text-primary fs-1"></i>
-        <h4 class="fw-bold mt-2">Acesso Restrito</h4>
-      </div>
-      <div id="alerta-login" class="alert alert-danger d-none text-center small"></div>
-      <div class="mb-3">
-        <label class="form-label fw-bold">SARAM</label>
-        <input type="text" id="input-usuario" class="form-control" autocomplete="off">
-      </div>
-      <div class="mb-4">
-        <label class="form-label fw-bold">Senha</label>
-        <input type="password" id="input-senha" class="form-control">
-      </div>
-      <button id="btn-login" class="btn btn-primary w-100 fw-bold py-2" onclick="autenticar()">ENTRAR</button>
-    </div>
-
-    <!-- 2. TELA HOME (Menu Principal) -->
-    <div id="tela-home">
-      <h4 class="fw-bold mb-4">Menu Principal</h4>
-      <div class="row g-3">
-        <div class="col-6 col-md-3">
-          <div class="card p-4 text-center border-primary shadow-sm" style="cursor:pointer;" onclick="abrirTela('usuarios')">
-            <i class="bi bi-people-fill fs-1 text-primary"></i>
-            <h6 class="mt-3 fw-bold">Gestão de Usuários</h6>
-          </div>
-        </div>
-        <!-- Adicione aqui os outros botões do seu sistema (Chamada, Relatórios, etc) -->
-      </div>
-    </div>
-
-    <!-- 3. TELA DE USUÁRIOS (Onde o seu ViewUsuarios validado vai entrar) -->
-    <div id="tela-usuarios">
-      <button class="btn btn-sm btn-outline-secondary mb-3" onclick="abrirTela('home')"><i class="bi bi-arrow-left"></i> Voltar ao Menu</button>
-      
-      <!-- COLE AQUI DENTRO TODO O CONTEÚDO (DIVS, CARDS E TABELAS) 
-           DO SEU ARQUIVO ViewUsuarios.html ORIGINAL -->
-
-    </div>
-
-  </div> <!-- Fim Container -->
-
-  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
-  
+  <script src="api.js"></script>
   <script>
-    // ==============================================================
-    // A NOVA "MÁGICA" (Substitui o google.script.run)
-    // ==============================================================
-    async function chamarBackend(acao, parametros = {}) {
-      const resposta = await fetch(OM_CONFIG.API_URL, {
-        method: 'POST',
-        headers: { 'Content-Type': 'text/plain' },
-        body: JSON.stringify({ action: acao, ...parametros })
-      });
-      const resultado = await resposta.json();
-      if (resultado.status === "success") return resultado.data;
-      else throw new Error(resultado.message);
-    }
+    window.onload = function() {
+      // Se já houver sessão ativa na aba, entra direto no Painel
+      if (sessionStorage.getItem('gap_perfil') && sessionStorage.getItem('gap_usuario')) {
+        navegarPara('home');
+      }
+    };
 
-    // ==============================================================
-    // LÓGICA DE NAVEGAÇÃO E LOGIN
-    // ==============================================================
-    function abrirTela(tela) {
-      document.getElementById('tela-login').style.display = 'none';
-      document.getElementById('tela-home').style.display = 'none';
-      document.getElementById('tela-usuarios').style.display = 'none';
-      document.getElementById('btn-sair').classList.remove('d-none');
-      
-      if(tela === 'home') document.getElementById('tela-home').style.display = 'block';
-      if(tela === 'usuarios') {
-        document.getElementById('tela-usuarios').style.display = 'block';
-        carregarTabela(); // Função do seu ViewUsuarios
+    function alternarSenha() {
+      const campo = document.getElementById('input-senha');
+      const icone = document.getElementById('icone-olho');
+      if (campo.type === 'password') {
+        campo.type = 'text';
+        icone.className = 'bi bi-eye-slash';
+      } else {
+        campo.type = 'password';
+        icone.className = 'bi bi-eye';
       }
     }
 
-    function autenticar() {
-      const saram = document.getElementById('input-usuario').value;
+    function mostrarErro(msg) {
+      const alerta = document.getElementById('alerta-login');
+      alerta.innerHTML = `<i class="bi bi-exclamation-triangle-fill"></i> ${msg}`;
+      alerta.classList.remove('d-none');
+    }
+
+    async function autenticar(event) {
+      event.preventDefault();
+
+      const usuario = document.getElementById('input-usuario').value.trim();
       const senha = document.getElementById('input-senha').value;
       const btn = document.getElementById('btn-login');
       const alerta = document.getElementById('alerta-login');
 
-      btn.disabled = true; btn.innerHTML = 'Verificando...';
+      if (!usuario || !senha) {
+        mostrarErro("Preencha usuário/SARAM e senha.");
+        return;
+      }
+
       alerta.classList.add('d-none');
+      btn.disabled = true;
+      btn.innerHTML = '<span class="spinner-border spinner-border-sm"></span> VERIFICANDO...';
 
-      // Chama a API no Google em vez de google.script.run
-      chamarBackend('validarLogin', { usuario: saram, senha: senha })
-        .then(dados => {
-          sessionStorage.setItem('gap_usuario', dados.nome);
-          sessionStorage.setItem('gap_perfil', dados.nivelPermissao);
-          abrirTela('home');
-          btn.disabled = false; btn.innerHTML = 'ENTRAR';
-        })
-        .catch(erro => {
-          alerta.innerHTML = erro.message; alerta.classList.remove('d-none');
-          btn.disabled = false; btn.innerHTML = 'ENTRAR';
+      try {
+        const res = await chamarBackend('autenticarUsuario', {
+          usuario: usuario,
+          senha: senha
         });
-    }
 
-    function encerrarSessao() {
-      sessionStorage.clear();
-      window.location.reload();
+        if (res && res.sucesso) {
+          sessionStorage.setItem('gap_usuario', res.nome);
+          sessionStorage.setItem('gap_saram', usuario.toUpperCase());
+          sessionStorage.setItem('gap_perfil', res.perfil);
+          navegarPara('home');
+        } else {
+          mostrarErro((res && res.mensagem) ? res.mensagem : "Usuário ou senha inválidos.");
+          btn.disabled = false;
+          btn.innerHTML = '<i class="bi bi-box-arrow-in-right"></i> ENTRAR';
+        }
+      } catch (erro) {
+        mostrarErro("Erro de conexão com o servidor: " + erro.message);
+        btn.disabled = false;
+        btn.innerHTML = '<i class="bi bi-box-arrow-in-right"></i> ENTRAR';
+      }
     }
-
-    // ==============================================================
-    // INSTRUÇÃO DE TRADUÇÃO DO SEU CÓDIGO ViewUsuarios.html:
-    // ==============================================================
-    // No seu código original, o senhor usava:
-    // google.script.run.withSuccessHandler(res => { ... }).salvarUsuario(dados, autor);
-    //
-    // No GitHub, o senhor vai alterar esses botões/funções para:
-    // chamarBackend('salvarUsuario', { dados: dados, autorLogado: autor })
-    //   .then(res => { ... })
-    //   .catch(e => { ... });
   </script>
 </body>
 </html>
