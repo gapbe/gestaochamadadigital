@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="theme-color" content="#1A365D">
+    <link rel="manifest" href="manifest.json">
+    <link rel="apple-touch-icon" href="https://lh3.googleusercontent.com/d/1hLHrX8zWkOv6Z6NRPUGHi2Q1MMisdvcs">
+    <title>Situação do Efetivo - GAP-BE</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css">
+    <style>
+      body { background-color: #f4f6f9; font-family: 'Segoe UI', Tahoma, sans-serif; padding-bottom: 30px; }
+      .app-header { background-color: #1A365D; color: white; padding: 15px; border-bottom: 4px solid #2B6CB0; }
+      .card { border-radius: 10px; box-shadow: 0 4px 6px rgba(0,0,0,0.08); margin-top: 15px; }
+
+      .kpi-box { padding: 15px; border-radius: 8px; color: white; text-align: center; }
+      .kpi-box h2 { font-size: 2.2rem; margin: 0; font-weight: bold; }
+      .kpi-box span { font-size: 0.85rem; text-transform: uppercase; font-weight: 600; letter-spacing: 1px; }
+
+      .bg-total { background-color: #1e293b; }
+      .bg-presentes { background-color: #10b981; }
+      .bg-faltas { background-color: #ef4444; }
+      .bg-afastados { background-color: #f59e0b; }
+      .bg-pendentes { background-color: #64748b; }
+
+      .table-custom th { background-color: #f8f9fa; color: #475569; font-size: 0.85rem; text-transform: uppercase; }
+      .badge-sit { font-size: 0.9rem; padding: 6px 10px; }
+    </style>
+  </head>
+  <body>
+
+    <div class="app-header">
+      <div class="d-flex justify-content-between align-items-center px-2">
+        <button class="btn btn-sm btn-outline-light" onclick="voltarHome()"><i class="bi bi-house"></i> Menu</button>
+        <h5 class="mb-0 fw-bold text-center flex-grow-1"><i class="bi bi-person-lines-fill"></i> Situação do Efetivo</h5>
+        <div style="width: 80px;"></div>
+      </div>
+    </div>
+
+    <div class="container mt-4">
+
+      <div class="card p-4 border-top border-4 border-primary">
+        <h6 class="fw-bold text-secondary mb-3"><i class="bi bi-funnel-fill"></i> Filtros de Consulta</h6>
+
+        <div class="row g-2">
+          <div class="col-12 col-md-4" id="container-busca">
+            <input type="text" class="form-control bg-light" readonly placeholder="A verificar credenciais...">
+          </div>
+
+          <div class="col-12 col-md-3">
+            <div class="input-group">
+              <span class="input-group-text bg-white border-secondary-subtle"><i class="bi bi-calendar-event"></i></span>
+              <input type="date" id="dataPesquisa" class="form-control border-secondary-subtle fw-bold" onchange="buscarSituacao()">
+            </div>
+          </div>
+
+          <div class="col-12 col-md-3">
+            <select id="filtroSituacao" class="form-select border-secondary-subtle fw-bold text-secondary" onchange="aplicarFiltroTabelaLocal()">
+              <option value="ALTERACOES" selected>⚠️ Alterações & Pendências</option>
+              <option value="TODOS">📋 Todos os Militares</option>
+              <option value="P">🟢 Apenas Presentes (P)</option>
+              <option value="F">🔴 Apenas Faltas (F)</option>
+              <option value="AFASTADOS">🟡 Apenas Afastados / SV</option>
+              <option value="PENDENTE">⚪ Apenas Pendentes</option>
+            </select>
+          </div>
+
+          <div class="col-12 col-md-2">
+            <button class="btn btn-primary w-100 fw-bold" id="btn-consultar" onclick="buscarSituacao()" disabled><i class="bi bi-search"></i> BUSCAR</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="text-center py-5" id="load-painel" style="display: none;">
+        <div class="spinner-border text-primary" role="status" style="width: 3rem; height: 3rem;"></div>
+        <p class="mt-3 text-muted fw-bold">A processar situação do efetivo no servidor...</p>
+      </div>
+
+      <div id="aviso-vazio" class="alert alert-warning text-center mt-4 border-warning fw-bold" style="display: none;">
+        Nenhum militar encontrado para o setor e data filtrados.
+      </div>
+
+      <div id="painel-resultados" style="display: none;">
+
+        <h5 class="fw-bold text-dark mt-4 mb-3 border-start border-4 border-primary ps-2">
+          Resumo: <span id="lbl-secao" class="text-primary"></span> <small class="text-muted fs-6" id="lbl-data"></small>
+        </h5>
+
+        <div class="row g-2 mb-4">
+          <div class="col-6 col-md-2 offset-md-1"><div class="kpi-box bg-total"><span id="kpi-total">0</span><br><span>Total Efetivo</span></div></div>
+          <div class="col-6 col-md-2"><div class="kpi-box bg-presentes"><span id="kpi-p">0</span><br><span>Presentes</span></div></div>
+          <div class="col-4 col-md-2"><div class="kpi-box bg-faltas"><span id="kpi-f">0</span><br><span>Faltas</span></div></div>
+          <div class="col-4 col-md-2"><div class="kpi-box bg-afastados"><span id="kpi-af">0</span><br><span>Afastados/SV</span></div></div>
+          <div class="col-4 col-md-2"><div class="kpi-box bg-pendentes"><span id="kpi-pen">0</span><br><span>Pendentes</span></div></div>
+        </div>
+
+        <div class="card p-0 overflow-hidden shadow-sm border-0">
+          <div class="bg-light p-3 border-bottom d-flex justify-content-between align-items-center">
+            <h6 class="mb-0 fw-bold text-dark" id="titulo-tabela"><i class="bi bi-list-check"></i> Listagem do Efetivo</h6>
+            <span class="badge bg-secondary" id="qtd-registros">0 militares</span>
+          </div>
+          <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0 table-custom">
+              <thead>
+                <tr>
+                  <th class="ps-3">Posto/Nome</th>
+                  <th>Fração Exata</th>
+                  <th class="text-center">Situação</th>
+                  <th>Justificativa / Retorno</th>
+                </tr>
+              </thead>
+              <tbody id="corpo-alteracoes"></tbody>
+            </table>
+          </div>
+        </div>
+
+      </div>
+
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="api.js"></script>
+    <script>
+      let todasSecoes = [];
+      let ultimosDadosRecebidos = null;
+
+      window.onload = async function() {
+        if (!exigirSessao()) return;
+
+        // Prioriza o SARAM usado no login; caso não exista, usa o nome do usuário
+        const identificador = sessionStorage.getItem('gap_saram') || sessionStorage.getItem('gap_usuario');
+        const perfil = sessionStorage.getItem('gap_perfil') || '';
+
+        const hojeLocal = new Date();
+        const ano = hojeLocal.getFullYear();
+        const mes = String(hojeLocal.getMonth() + 1).padStart(2, '0');
+        const dia = String(hojeLocal.getDate()).padStart(2, '0');
+        document.getElementById('dataPesquisa').value = `${ano}-${mes}-${dia}`;
+
+        try {
+          const [dadosChamada, prefixoEncontrado] = await Promise.all([
+            chamarBackend('obterDadosParaChamada'),
+            chamarBackend('identificarSecaoDoUsuario', { usuarioLogado: identificador })
+          ]);
+          todasSecoes = dadosChamada.secoes || [];
+          configurarAcesso(perfil, prefixoEncontrado);
+        } catch (e) {
+          alert("Erro ao comunicar com o servidor: " + e.message);
+        }
+      };
+
+      function configurarAcesso(perfil, prefixo) {
+        const isAdmin = perfil.toUpperCase().includes('ADMIN');
+        const containerBusca = document.getElementById('container-busca');
+        const btnConsulta = document.getElementById('btn-consultar');
+
+        if (isAdmin) {
+          containerBusca.innerHTML = `
+            <input type="text" id="secaoPesquisa" list="lista-secoes" class="form-control border-secondary" placeholder="Todas as Seções - Digite..." autocomplete="off">
+            <datalist id="lista-secoes"></datalist>
+          `;
+          const dl = document.getElementById('lista-secoes');
+          todasSecoes.forEach(s => dl.innerHTML += `<option value="${s}">`);
+          btnConsulta.disabled = false;
+
+          if (prefixo) {
+            document.getElementById('secaoPesquisa').value = prefixo;
+            buscarSituacao();
+          }
+        } else {
+          if (!prefixo || prefixo === "") {
+            containerBusca.innerHTML = `<input type="text" class="form-control border-warning text-dark bg-light" readonly value="Erro: Conta não vinculada ao Efetivo.">`;
+            return;
+          }
+
+          const setoresPermitidos = todasSecoes.filter(s => s.startsWith(prefixo));
+
+          let html = `<select id="secaoPesquisa" class="form-select border-primary fw-bold text-primary shadow-sm" onchange="buscarSituacao()">`;
+          html += `<option value="${prefixo}">VISÃO GERAL (${prefixo})</option>`;
+          setoresPermitidos.forEach(s => {
+            html += `<option value="${s}">${s}</option>`;
+          });
+          html += `</select>`;
+
+          containerBusca.innerHTML = html;
+          btnConsulta.disabled = false;
+          buscarSituacao();
+        }
+      }
+
+      async function buscarSituacao() {
+        const elBusca = document.getElementById('secaoPesquisa');
+        if (!elBusca) return;
+
+        const secao = elBusca.value;
+        const dataSel = document.getElementById('dataPesquisa').value;
+        if (secao.trim() === "") return;
+
+        document.getElementById('painel-resultados').style.display = 'none';
+        document.getElementById('aviso-vazio').style.display = 'none';
+        document.getElementById('load-painel').style.display = 'block';
+
+        try {
+          const resposta = await chamarBackend('obterSituacaoSetorHoje', {
+            secaoFiltro: secao,
+            dataFiltro: dataSel
+          });
+          ultimosDadosRecebidos = resposta;
+          renderizarPainel(resposta);
+        } catch (e) {
+          document.getElementById('load-painel').style.display = 'none';
+          alert("Erro ao consultar situação: " + e.message);
+        }
+      }
+
+      function renderizarPainel(dados) {
+        document.getElementById('load-painel').style.display = 'none';
+
+        if (!dados || dados.kpis.TOTAL === 0) {
+          document.getElementById('aviso-vazio').style.display = 'block';
+          return;
+        }
+
+        document.getElementById('painel-resultados').style.display = 'block';
+        document.getElementById('lbl-secao').innerText = dados.secaoAlvo;
+        document.getElementById('lbl-data').innerText = "(Data Base: " + dados.dataExibicao + ")";
+
+        document.getElementById('kpi-total').innerHTML = `<h2>${dados.kpis.TOTAL}</h2>`;
+        document.getElementById('kpi-p').innerHTML = `<h2>${dados.kpis.P}</h2>`;
+        document.getElementById('kpi-f').innerHTML = `<h2>${dados.kpis.F}</h2>`;
+        document.getElementById('kpi-af').innerHTML = `<h2>${dados.kpis.AFASTADOS}</h2>`;
+        document.getElementById('kpi-pen').innerHTML = `<h2>${dados.kpis.PENDENTES}</h2>`;
+
+        aplicarFiltroTabelaLocal();
+      }
+
+      function aplicarFiltroTabelaLocal() {
+        if (!ultimosDadosRecebidos) return;
+
+        const filtro = document.getElementById('filtroSituacao').value;
+        const tbody = document.getElementById('corpo-alteracoes');
+        tbody.innerHTML = '';
+
+        const listaFiltrada = ultimosDadosRecebidos.militares.filter(mil => {
+          if (filtro === 'TODOS') return true;
+          if (filtro === 'ALTERACOES') return mil.situacao !== 'P';
+          if (filtro === 'P') return mil.situacao === 'P';
+          if (filtro === 'F') return mil.situacao === 'F';
+          if (filtro === 'PENDENTE') return mil.situacao === 'PENDENTE';
+          if (filtro === 'AFASTADOS') return !['P', 'F', 'PENDENTE'].includes(mil.situacao);
+          return true;
+        });
+
+        document.getElementById('qtd-registros').innerText = `${listaFiltrada.length} militar(es)`;
+
+        if (listaFiltrada.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="4" class="text-center py-4 text-success fw-bold"><i class="bi bi-check-circle"></i> Nenhum registro encontrado para a situação selecionada!</td></tr>';
+          return;
+        }
+
+        listaFiltrada.forEach(mil => {
+          let corBadge = "bg-secondary";
+          if (mil.situacao === 'F') corBadge = "bg-danger";
+          else if (mil.situacao === 'P') corBadge = "bg-success";
+          else if (['FÉR', 'LIC'].includes(mil.situacao)) corBadge = "bg-warning text-dark";
+          else if (['SV', 'SSV', 'FORM', 'INST', 'COM'].includes(mil.situacao)) corBadge = "bg-primary";
+          else if (mil.situacao === 'PENDENTE') corBadge = "bg-light text-dark border border-secondary";
+
+          tbody.innerHTML += `
+            <tr>
+              <td class="ps-3 fw-bold">${mil.postoGrad} ${mil.nomeGuerra}</td>
+              <td class="text-muted small">${mil.secao}</td>
+              <td class="text-center"><span class="badge badge-sit ${corBadge}">${mil.situacao}</span></td>
+              <td class="text-muted small">${mil.justificativa || (mil.situacao === 'PENDENTE' ? 'Aguardando Chamada...' : '-')}</td>
+            </tr>
+          `;
+        });
+      }
+    </script>
+  </body>
+</html>
