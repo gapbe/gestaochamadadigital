@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="theme-color" content="#0F5132">
+    <link rel="manifest" href="manifest.json">
+    <link rel="apple-touch-icon" href="https://lh3.googleusercontent.com/d/1hLHrX8zWkOv6Z6NRPUGHi2Q1MMisdvcs">
+    <title>Efetivo - GAP-BE</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css">
+    <style>
+      body { background-color: #f4f6f9; font-family: 'Segoe UI', Tahoma, sans-serif; padding-bottom: 30px; }
+      .app-header { background-color: #0F5132; color: white; padding: 15px; border-bottom: 4px solid #093620; }
+      .card { border-radius: 10px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); margin-top: 20px; }
+      .table-sm td, .table-sm th { font-size: 0.9em; vertical-align: middle; }
+    </style>
+  </head>
+  <body>
+
+    <div class="app-header">
+      <div class="d-flex justify-content-between align-items-center px-2">
+        <button class="btn btn-sm btn-outline-light" onclick="voltarHome()"><i class="bi bi-house"></i> Menu Principal</button>
+        <h5 class="mb-0 fw-bold text-center flex-grow-1"><i class="bi bi-person-lines-fill"></i> Gestão de Efetivo</h5>
+        <div style="width: 110px;"></div>
+      </div>
+    </div>
+
+    <div class="container">
+      <!-- FORMULÁRIO DE CADASTRO COM SARAM -->
+      <div class="card p-4">
+        <h5 id="titulo-form" class="mb-3 text-success fw-bold">Novo Registro</h5>
+        <form id="form-cadastro">
+          <input type="hidden" id="linha-edicao" value="">
+
+          <div class="row g-2 mb-3">
+            <div class="col-12 col-md-4">
+              <label class="form-label fw-bold">SARAM</label>
+              <input type="text" id="saram" class="form-control" placeholder="Ex: 7012345" required oninput="this.value = this.value.toUpperCase().replace(/\s/g, '')">
+            </div>
+            <div class="col-8 col-md-5">
+              <label class="form-label fw-bold">Posto / Graduação</label>
+              <select id="posto" class="form-select" required>
+                <option value="">Selecione...</option>
+                <optgroup label="Oficiais">
+                  <option value="Cel">Cel</option><option value="TC">TC</option><option value="Maj">Maj</option>
+                  <option value="Cap">Cap</option><option value="1T">1T</option><option value="2T">2T</option>
+                  <option value="ASP">ASP</option>
+                </optgroup>
+                <optgroup label="Praças">
+                  <option value="SO">SO</option><option value="1S">1S</option><option value="2S">2S</option>
+                  <option value="3S">3S</option><option value="CB">CB</option><option value="S1">S1</option>
+                  <option value="S2">S2</option><option value="TM">TM</option><option value="T1">T1</option>
+                  <option value="T2">T2</option>
+                </optgroup>
+              </select>
+            </div>
+            <div class="col-4 col-md-3">
+              <label class="form-label fw-bold" title="Quanto menor o nº, mais antigo">Nº Antig.</label>
+              <input type="number" id="antiguidade" class="form-control" placeholder="Ex: 1">
+            </div>
+          </div>
+
+          <div class="row g-2 mb-4">
+            <div class="col-12 col-md-6">
+              <label class="form-label fw-bold">Nome de Guerra</label>
+              <input type="text" id="nome" class="form-control" placeholder="Ex: FABIANO" oninput="formatarNome(this)">
+            </div>
+            <div class="col-12 col-md-6">
+              <label class="form-label fw-bold">Seção / Fração</label>
+              <input type="text" id="secao" list="lista-secoes" class="form-control border-success" placeholder="Digite ou selecione o setor..." autocomplete="off" oninput="formatarSecao(this)" required>
+              <datalist id="lista-secoes"></datalist>
+            </div>
+          </div>
+
+          <div class="d-flex gap-2">
+            <button type="button" class="btn btn-success w-100 fw-bold" id="btn-salvar" onclick="salvarCRUD()">
+              <i class="bi bi-save"></i> CADASTRAR
+            </button>
+            <button type="button" class="btn btn-secondary w-50 fw-bold d-none" id="btn-cancelar" onclick="cancelarEdicao()">CANCELAR</button>
+          </div>
+        </form>
+      </div>
+
+      <!-- PAINEL DE TABELA COM FILTRO REFINADO INCLUINDO SARAM -->
+      <div class="card p-3 mt-4">
+        <h5 class="mb-3 fw-bold text-secondary"><i class="bi bi-people-fill"></i> Efetivo Cadastrado</h5>
+
+        <div class="row g-2 mb-3 bg-light p-2 rounded border">
+          <div class="col-12 col-md-3">
+            <input type="text" id="filtroSaram" class="form-control form-control-sm" placeholder="🔍 SARAM..." oninput="filtrarTabelaEfetivo()">
+          </div>
+          <div class="col-12 col-md-2">
+            <select id="filtroPG" class="form-select form-select-sm" onchange="filtrarTabelaEfetivo()">
+              <option value="">Todos P/G</option>
+              <option value="Cel">Cel</option><option value="TC">TC</option><option value="Maj">Maj</option><option value="Cap">Cap</option><option value="1T">1T</option><option value="2T">2T</option><option value="ASP">ASP</option>
+              <option value="SO">SO</option><option value="1S">1S</option><option value="2S">2S</option><option value="3S">3S</option><option value="CB">CB</option><option value="S1">S1</option><option value="S2">S2</option><option value="TM">TM</option><option value="T1">T1</option><option value="T2">T2</option>
+              <option value="CIV">Civil</option>
+            </select>
+          </div>
+          <div class="col-12 col-md-3">
+            <input type="text" id="filtroNome" class="form-control form-control-sm" placeholder="🔍 Nome..." oninput="filtrarTabelaEfetivo()">
+          </div>
+          <div class="col-12 col-md-3">
+            <input type="text" id="filtroSecao" list="lista-secoes" class="form-control form-control-sm" placeholder="🔍 Seção..." oninput="filtrarTabelaEfetivo()">
+          </div>
+          <div class="col-12 col-md-1 text-end">
+            <button type="button" class="btn btn-sm btn-outline-secondary w-100" onclick="limparFiltroTabela()" title="Limpar Filtros"><i class="bi bi-x-circle"></i></button>
+          </div>
+        </div>
+
+        <div class="text-center py-3" id="load-tabela"><div class="spinner-border text-success" role="status"></div></div>
+        <div class="table-responsive">
+          <table class="table table-striped table-hover table-sm d-none" id="tabela-efetivo">
+            <thead class="table-dark"><tr><th>SARAM</th><th>P/G</th><th>Antig.</th><th>Nome</th><th>Seção</th><th class="text-center">Ações</th></tr></thead>
+            <tbody id="corpo-tabela"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- MODAIS ELEGANTES -->
+    <div class="modal fade" id="modalAviso" tabindex="-1">
+      <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+          <div class="modal-header bg-success text-white" id="modalAvisoHeader">
+            <h5 class="modal-title fw-bold"><i class="bi bi-check-circle"></i> Sucesso</h5>
+            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+          </div>
+          <div class="modal-body text-center fs-5 py-4" id="modalAvisoBody"></div>
+          <div class="modal-footer justify-content-center">
+            <button type="button" class="btn btn-secondary w-50" data-bs-dismiss="modal">OK</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal fade" id="modalConfirmacao" tabindex="-1">
+      <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-danger">
+          <div class="modal-header bg-danger text-white">
+            <h5 class="modal-title fw-bold"><i class="bi bi-exclamation-triangle"></i> Atenção</h5>
+            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+          </div>
+          <div class="modal-body text-center fs-5 py-4" id="modalConfirmacaoBody"></div>
+          <div class="modal-footer d-flex justify-content-between">
+            <button type="button" class="btn btn-secondary w-25" data-bs-dismiss="modal">Não</button>
+            <button type="button" class="btn btn-danger w-50" id="btnConfirmaExclusao">Sim, Remover</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="api.js"></script>
+    <script>
+      let modalAvisoObj, modalConfirmaObj, linhaParaExcluir = null;
+      let todosMilitares = [];
+
+      window.onload = function() {
+        if (!exigirSessao()) return;
+
+        modalAvisoObj = new bootstrap.Modal(document.getElementById('modalAviso'));
+        modalConfirmaObj = new bootstrap.Modal(document.getElementById('modalConfirmacao'));
+        carregarTabela();
+
+        chamarBackend('obterSetores')
+          .then(setores => {
+            const dl = document.getElementById('lista-secoes');
+            dl.innerHTML = '';
+            setores.forEach(s => dl.innerHTML += `<option value="${s.nome}">`);
+          })
+          .catch(e => mostrarAviso("Erro ao carregar setores: " + e.message, 'error'));
+      };
+
+      function mostrarAviso(msg, tipo = 'success') {
+        const header = document.getElementById('modalAvisoHeader');
+        if (tipo === 'error') {
+          header.className = 'modal-header bg-danger text-white';
+          header.innerHTML = '<h5 class="modal-title fw-bold"><i class="bi bi-exclamation-octagon"></i> Erro</h5><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>';
+        } else {
+          header.className = 'modal-header bg-success text-white';
+          header.innerHTML = '<h5 class="modal-title fw-bold"><i class="bi bi-check-circle"></i> Sucesso</h5><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>';
+        }
+        document.getElementById('modalAvisoBody').innerHTML = msg;
+        modalAvisoObj.show();
+      }
+
+      function formatarNome(input) { input.value = input.value.replace(/[^a-zA-ZÀ-ÿ\s]/g, '').toUpperCase(); }
+      function formatarSecao(input) { input.value = input.value.replace(/[^a-zA-Z0-9\-\s]/g, '').toUpperCase(); }
+
+      function salvarCRUD() {
+        const linha = document.getElementById('linha-edicao').value;
+        const saram = document.getElementById('saram').value;
+        const posto = document.getElementById('posto').value;
+        const antiguidade = document.getElementById('antiguidade').value;
+        const nome = document.getElementById('nome').value;
+        const secao = document.getElementById('secao').value;
+        const btn = document.getElementById('btn-salvar');
+
+        if (saram === "" || posto === "" || nome.trim() === "" || secao.trim() === "") {
+          mostrarAviso("Preencha SARAM, Posto, Nome e Seção.", "error");
+          return;
+        }
+
+        const dados = { saram: saram, postoGrad: posto, nomeGuerra: nome, secao: secao, antiguidade: antiguidade };
+        btn.disabled = true;
+        btn.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Processando...';
+
+        if (linha === "") {
+          chamarBackend('salvarMilitar', { dados: dados })
+            .then(finalizarSalvar)
+            .catch(e => {
+              mostrarAviso(e.message, 'error');
+              btn.disabled = false;
+              btn.innerHTML = '<i class="bi bi-save"></i> CADASTRAR';
+            });
+        } else {
+          dados.linha = parseInt(linha);
+          chamarBackend('atualizarMilitar', { dados: dados })
+            .then(finalizarSalvar)
+            .catch(e => {
+              mostrarAviso(e.message, 'error');
+              btn.disabled = false;
+              btn.innerHTML = '<i class="bi bi-arrow-repeat"></i> ATUALIZAR';
+            });
+        }
+      }
+
+      function finalizarSalvar(resposta) {
+        mostrarAviso(resposta, 'success');
+        cancelarEdicao();
+        carregarTabela();
+      }
+
+      function carregarTabela() {
+        document.getElementById('load-tabela').classList.remove('d-none');
+        document.getElementById('tabela-efetivo').classList.add('d-none');
+        chamarBackend('obterTodosMilitares')
+          .then(militares => {
+            todosMilitares = militares;
+            filtrarTabelaEfetivo();
+          })
+          .catch(e => {
+            document.getElementById('load-tabela').classList.add('d-none');
+            mostrarAviso("Erro ao carregar efetivo: " + e.message, 'error');
+          });
+      }
+
+      function filtrarTabelaEfetivo() {
+        const saram = document.getElementById('filtroSaram').value.toUpperCase().trim();
+        const pg = document.getElementById('filtroPG').value.toUpperCase();
+        const nome = document.getElementById('filtroNome').value.toUpperCase().trim();
+        const secao = document.getElementById('filtroSecao').value.toUpperCase().trim();
+
+        const filtrados = todosMilitares.filter(m => {
+          const matchSaram = saram === "" || (m.saram && m.saram.toString().toUpperCase().includes(saram));
+          const matchPG = pg === "" || (m.postoGrad && m.postoGrad.toUpperCase() === pg);
+          const matchNome = nome === "" || (m.nomeGuerra && m.nomeGuerra.toUpperCase().includes(nome));
+          const matchSecao = secao === "" || (m.secao && m.secao.toUpperCase().includes(secao));
+          return matchSaram && matchPG && matchNome && matchSecao;
+        });
+        renderizarTabelaEfetivo(filtrados);
+      }
+
+      function limparFiltroTabela() {
+        document.getElementById('filtroSaram').value = "";
+        document.getElementById('filtroPG').value = "";
+        document.getElementById('filtroNome').value = "";
+        document.getElementById('filtroSecao').value = "";
+        renderizarTabelaEfetivo(todosMilitares);
+      }
+
+      function renderizarTabelaEfetivo(lista) {
+        const tbody = document.getElementById('corpo-tabela');
+        tbody.innerHTML = '';
+        if (lista.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="6" class="text-center text-muted py-3">Nenhum militar encontrado.</td></tr>';
+        } else {
+          lista.forEach(mil => {
+            const esc = v => (v === undefined || v === null) ? '' : String(v).replace(/'/g, "\\'");
+            const btnEditar = `<button class="btn btn-sm btn-outline-primary py-0 px-1 me-1" onclick="iniciarEdicao(${mil.linha}, '${esc(mil.saram)}', '${esc(mil.postoGrad)}', '${esc(mil.antiguidade)}', '${esc(mil.nomeGuerra)}', '${esc(mil.secao)}')"><i class="bi bi-pencil"></i></button>`;
+            const btnExcluir = `<button class="btn btn-sm btn-outline-danger py-0 px-1" onclick="abrirConfirmacaoExclusao(${mil.linha}, '${esc(mil.nomeGuerra)}')"><i class="bi bi-trash"></i></button>`;
+            tbody.innerHTML += `<tr><td class="fw-bold">${mil.saram || '-'}</td><td><b>${mil.postoGrad}</b></td><td>${mil.antiguidade || '-'}</td><td>${mil.nomeGuerra}</td><td>${mil.secao}</td><td class="text-center" style="white-space: nowrap;">${btnEditar}${btnExcluir}</td></tr>`;
+          });
+        }
+        document.getElementById('load-tabela').classList.add('d-none');
+        document.getElementById('tabela-efetivo').classList.remove('d-none');
+      }
+
+      function iniciarEdicao(linha, saram, posto, antiguidade, nome, secao) {
+        window.scrollTo(0, 0);
+        document.getElementById('titulo-form').innerText = "Editar Registro";
+        document.getElementById('titulo-form').classList.replace('text-success', 'text-primary');
+        document.getElementById('linha-edicao').value = linha;
+        document.getElementById('saram').value = (saram === 'undefined' || saram === 'null') ? '' : saram;
+        document.getElementById('posto').value = posto;
+        document.getElementById('antiguidade').value = (antiguidade === 'undefined' || antiguidade === 'null') ? '' : antiguidade;
+        document.getElementById('nome').value = nome;
+        document.getElementById('secao').value = secao;
+        const btnSalvar = document.getElementById('btn-salvar');
+        btnSalvar.classList.replace('btn-success', 'btn-primary');
+        btnSalvar.innerHTML = '<i class="bi bi-arrow-repeat"></i> ATUALIZAR';
+        document.getElementById('btn-cancelar').classList.remove('d-none');
+      }
+
+      function cancelarEdicao() {
+        document.getElementById('form-cadastro').reset();
+        document.getElementById('linha-edicao').value = "";
+        document.getElementById('titulo-form').innerText = "Novo Registro";
+        document.getElementById('titulo-form').classList.replace('text-primary', 'text-success');
+        const btnSalvar = document.getElementById('btn-salvar');
+        btnSalvar.disabled = false;
+        btnSalvar.classList.replace('btn-primary', 'btn-success');
+        btnSalvar.innerHTML = '<i class="bi bi-save"></i> CADASTRAR';
+        document.getElementById('btn-cancelar').classList.add('d-none');
+      }
+
+      function abrirConfirmacaoExclusao(linha, nome) {
+        linhaParaExcluir = linha;
+        document.getElementById('modalConfirmacaoBody').innerHTML = `Tem certeza que deseja remover <b>${nome}</b> do efetivo?`;
+        modalConfirmaObj.show();
+      }
+
+      document.getElementById('btnConfirmaExclusao').addEventListener('click', function() {
+        modalConfirmaObj.hide();
+        document.getElementById('load-tabela').classList.remove('d-none');
+        document.getElementById('tabela-efetivo').classList.add('d-none');
+        chamarBackend('excluirMilitar', { linha: linhaParaExcluir })
+          .then(resposta => {
+            mostrarAviso(resposta, 'success');
+            carregarTabela();
+          })
+          .catch(e => {
+            mostrarAviso("Erro ao excluir: " + e.message, 'error');
+            carregarTabela();
+          });
+      });
+    </script>
+  </body>
+</html>
