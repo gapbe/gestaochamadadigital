@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="theme-color" content="#0f172a">
+    <link rel="manifest" href="manifest.json">
+    <link rel="apple-touch-icon" href="https://lh3.googleusercontent.com/d/1hLHrX8zWkOv6Z6NRPUGHi2Q1MMisdvcs">
+    <title>Usuários - GAP-BE</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css">
+    <style>
+      body { background-color: #f4f6f9; font-family: 'Segoe UI', sans-serif; padding-bottom: 30px; }
+      .app-header { background-color: #0f172a; color: white; padding: 15px; border-bottom: 4px solid #3b82f6; }
+      .card { border-radius: 10px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); margin-top: 20px; }
+      .table-sm td, .table-sm th { font-size: 0.9em; vertical-align: middle; }
+      .password-container { position: relative; }
+      .password-toggle { position: absolute; top: 50%; right: 12px; transform: translateY(-50%); cursor: pointer; color: #6c757d; z-index: 10; }
+      .password-toggle:hover { color: #0d6efd; }
+      .perfil-box { border: 1px solid #3b82f6; border-radius: 8px; padding: 10px; background-color: #f8f9fa; }
+    </style>
+  </head>
+  <body>
+    <!-- CABEÇALHO -->
+    <div class="app-header">
+      <div class="d-flex justify-content-between align-items-center px-2">
+        <button class="btn btn-sm btn-outline-light" onclick="voltarHome()"><i class="bi bi-house"></i> Menu Principal</button>
+        <h5 class="mb-0 fw-bold text-center flex-grow-1"><i class="bi bi-people-fill"></i> Gestão de Usuários</h5>
+        <div style="width: 110px;"></div>
+      </div>
+    </div>
+
+    <div class="container">
+
+      <!-- FORMULÁRIO DE CADASTRO -->
+      <div class="card p-4">
+        <h5 id="titulo-form" class="mb-3 text-primary fw-bold">Criar Novo Usuário</h5>
+        <form id="form-user" onsubmit="event.preventDefault(); salvarCRUD();">
+          <input type="hidden" id="linha-edicao" value="">
+
+          <div class="row g-2 mb-3">
+            <div class="col-12 col-md-4">
+              <label class="form-label fw-bold">SARAM / Login</label>
+              <input type="text" id="saram" class="form-control" placeholder="Ex: 7012345" required oninput="this.value = this.value.toUpperCase().replace(/\s/g, '')">
+            </div>
+            <div class="col-12 col-md-8">
+              <label class="form-label fw-bold">Nome Completo do Usuário</label>
+              <input type="text" id="nome" class="form-control" placeholder="Ex: SGT LAMEGO" required oninput="this.value = this.value.toUpperCase()">
+            </div>
+          </div>
+
+          <div class="row g-2 mb-4">
+            <div class="col-12 col-md-6">
+              <label class="form-label fw-bold" id="label-senha">Senha de Acesso</label>
+              <div class="password-container">
+                <input type="password" id="senha" class="form-control" placeholder="Digite a senha..." style="padding-right: 40px;">
+                <i class="bi bi-eye-slash-fill password-toggle" id="toggleSenhaForm" onclick="alternarSenhaForm()"></i>
+              </div>
+              <small class="text-muted d-none" id="dica-senha">Deixe em branco se não quiser alterar a senha atual.</small>
+            </div>
+
+            <div class="col-12 col-md-6">
+              <label class="form-label fw-bold">Perfis de Acesso (Múltipla Escolha)</label>
+              <div class="perfil-box">
+                <div class="form-check form-switch mb-1">
+                  <input class="form-check-input" type="checkbox" value="ADMIN" id="chk_ADMIN" name="chk_perfil">
+                  <label class="form-check-label fw-bold text-danger" for="chk_ADMIN">ADMINISTRADOR (Acesso Total)</label>
+                </div>
+                <div class="form-check form-switch mb-1">
+                  <input class="form-check-input" type="checkbox" value="CADASTRO" id="chk_CADASTRO" name="chk_perfil">
+                  <label class="form-check-label" for="chk_CADASTRO">CADASTRO (Efetivo e Setores)</label>
+                </div>
+                <div class="form-check form-switch mb-1">
+                  <input class="form-check-input" type="checkbox" value="CHAMADA" id="chk_CHAMADA" name="chk_perfil">
+                  <label class="form-check-label" for="chk_CHAMADA">CHAMADA (Lançamento no Celular)</label>
+                </div>
+                <div class="form-check form-switch">
+                  <input class="form-check-input" type="checkbox" value="RELATORIO" id="chk_RELATORIO" name="chk_perfil">
+                  <label class="form-check-label" for="chk_RELATORIO">RELATÓRIO (Leitura e Dashboard)</label>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="d-flex gap-2">
+            <button type="button" class="btn btn-primary w-100 fw-bold" id="btn-salvar" onclick="salvarCRUD()">
+              <i class="bi bi-save"></i> CADASTRAR USUÁRIO
+            </button>
+            <button type="button" class="btn btn-secondary w-50 fw-bold d-none" id="btn-cancelar" onclick="cancelarEdicao()">CANCELAR</button>
+          </div>
+        </form>
+      </div>
+
+      <!-- TABELA DE USUÁRIOS COM FILTRO REFINADO -->
+      <div class="card p-3 mt-4">
+        <h5 class="mb-3 fw-bold text-secondary"><i class="bi bi-person-lines-fill"></i> Usuários Ativos</h5>
+
+        <!-- BARRA DE FILTROS REFINADOS EM TEMPO REAL -->
+        <div class="row g-2 mb-3 bg-light p-2 rounded border">
+          <div class="col-12 col-md-3">
+            <input type="text" id="filtroSaram" class="form-control form-control-sm" placeholder="🔍 SARAM / Login..." oninput="filtrarTabelaUsers()">
+          </div>
+          <div class="col-12 col-md-5">
+            <input type="text" id="filtroNome" class="form-control form-control-sm" placeholder="🔍 Nome do Usuário..." oninput="filtrarTabelaUsers()">
+          </div>
+          <div class="col-12 col-md-3">
+            <select id="filtroPerfil" class="form-select form-select-sm" onchange="filtrarTabelaUsers()">
+              <option value="">Todos os Perfis</option>
+              <option value="ADMIN">ADMINISTRADOR</option>
+              <option value="CADASTRO">CADASTRO</option>
+              <option value="CHAMADA">CHAMADA</option>
+              <option value="RELATORIO">RELATÓRIO</option>
+            </select>
+          </div>
+          <div class="col-12 col-md-1 text-end">
+            <button type="button" class="btn btn-sm btn-outline-secondary w-100" onclick="limparFiltroUsers()" title="Limpar Filtros"><i class="bi bi-x-circle"></i></button>
+          </div>
+        </div>
+
+        <div class="text-center py-3" id="load-tabela"><div class="spinner-border text-primary" role="status"></div></div>
+        <div class="table-responsive">
+          <table class="table table-striped table-hover table-sm d-none" id="tabela-users">
+            <thead class="table-dark">
+              <tr>
+                <th>SARAM / Login</th>
+                <th>Nome</th>
+                <th>Perfil(is)</th>
+                <th class="text-center" width="100">Ações</th>
+              </tr>
+            </thead>
+            <tbody id="corpo-tabela"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- MODAIS ELEGANTES -->
+    <div class="modal fade" id="modalAviso" tabindex="-1">
+      <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+          <div class="modal-header bg-success text-white" id="modalAvisoHeader">
+            <h5 class="modal-title fw-bold"><i class="bi bi-check-circle"></i> Sucesso</h5>
+            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+          </div>
+          <div class="modal-body text-center fs-5 py-4" id="modalAvisoBody"></div>
+          <div class="modal-footer justify-content-center">
+            <button type="button" class="btn btn-secondary w-50" data-bs-dismiss="modal">OK</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal fade" id="modalConfirmacao" tabindex="-1">
+      <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-danger">
+          <div class="modal-header bg-danger text-white">
+            <h5 class="modal-title fw-bold"><i class="bi bi-exclamation-triangle"></i> Atenção</h5>
+            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+          </div>
+          <div class="modal-body text-center fs-5 py-4" id="modalConfirmacaoBody"></div>
+          <div class="modal-footer d-flex justify-content-between">
+            <button type="button" class="btn btn-secondary w-25" data-bs-dismiss="modal">Não</button>
+            <button type="button" class="btn btn-danger w-50" id="btnConfirmaExclusao">Sim, Remover</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="api.js"></script>
+    <script>
+      let autorLogado = "SISTEMA";
+      let modalAvisoObj, modalConfirmaObj, linhaParaExcluir = null, saramParaExcluir = null;
+      let todosUsuarios = [];
+
+      window.onload = function() {
+        if (!exigirSessao()) return;
+
+        autorLogado = sessionStorage.getItem('gap_usuario') || "SISTEMA";
+        modalAvisoObj = new bootstrap.Modal(document.getElementById('modalAviso'));
+        modalConfirmaObj = new bootstrap.Modal(document.getElementById('modalConfirmacao'));
+        carregarTabela();
+      };
+
+      function mostrarAviso(msg, tipo = 'success') {
+        const header = document.getElementById('modalAvisoHeader');
+        if (tipo === 'error') {
+          header.className = 'modal-header bg-danger text-white';
+          header.innerHTML = '<h5 class="modal-title fw-bold"><i class="bi bi-exclamation-octagon"></i> Erro</h5><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>';
+        } else {
+          header.className = 'modal-header bg-success text-white';
+          header.innerHTML = '<h5 class="modal-title fw-bold"><i class="bi bi-check-circle"></i> Sucesso</h5><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>';
+        }
+        document.getElementById('modalAvisoBody').innerHTML = msg;
+        modalAvisoObj.show();
+      }
+
+      function alternarSenhaForm() {
+        const inputSenha = document.getElementById("senha");
+        const icone = document.getElementById("toggleSenhaForm");
+        if (inputSenha.type === "password") {
+          inputSenha.type = "text";
+          icone.classList.replace("bi-eye-slash-fill", "bi-eye-fill");
+        } else {
+          inputSenha.type = "password";
+          icone.classList.replace("bi-eye-fill", "bi-eye-slash-fill");
+        }
+      }
+
+      function salvarCRUD() {
+        const linha = document.getElementById('linha-edicao').value;
+        const saram = document.getElementById('saram').value;
+        const nome = document.getElementById('nome').value;
+        const senha = document.getElementById('senha').value;
+
+        const checkboxes = document.querySelectorAll('input[name="chk_perfil"]:checked');
+        const perfis = Array.from(checkboxes).map(cb => cb.value).join(', ');
+
+        if (!saram.trim() || !nome.trim() || perfis === "") {
+          mostrarAviso("Preencha SARAM, Nome e marque pelo menos um Perfil de Acesso!", "error");
+          return;
+        }
+        if (linha === "" && !senha.trim()) {
+          mostrarAviso("Para cadastrar um novo usuário, é obrigatório informar a senha de acesso!", "error");
+          return;
+        }
+
+        const btn = document.getElementById('btn-salvar');
+        btn.disabled = true;
+        btn.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Processando...';
+
+        const dados = { linha: linha, saram: saram, nome: nome, senha: senha, perfil: perfis };
+
+        if (linha === "") {
+          chamarBackend('salvarUsuario', { dados: dados, autor: autorLogado })
+            .then(res => {
+              mostrarAviso(res, 'success');
+              cancelarEdicao();
+              carregarTabela();
+            })
+            .catch(e => {
+              mostrarAviso("Erro: " + e.message, 'error');
+              btn.disabled = false;
+              btn.innerHTML = '<i class="bi bi-save"></i> CADASTRAR USUÁRIO';
+            });
+        } else {
+          chamarBackend('atualizarUsuario', { dados: dados, autor: autorLogado })
+            .then(res => {
+              mostrarAviso(res, 'success');
+              cancelarEdicao();
+              carregarTabela();
+            })
+            .catch(e => {
+              mostrarAviso("Erro: " + e.message, 'error');
+              btn.disabled = false;
+              btn.innerHTML = '<i class="bi bi-arrow-repeat"></i> ATUALIZAR USUÁRIO';
+            });
+        }
+      }
+
+      function carregarTabela() {
+        document.getElementById('load-tabela').classList.remove('d-none');
+        document.getElementById('tabela-users').classList.add('d-none');
+
+        chamarBackend('obterTodosUsuarios')
+          .then(users => {
+            todosUsuarios = users || [];
+            filtrarTabelaUsers();
+          })
+          .catch(e => {
+            document.getElementById('load-tabela').classList.add('d-none');
+            mostrarAviso("Erro ao carregar usuários: " + e.message, 'error');
+          });
+      }
+
+      function filtrarTabelaUsers() {
+        const saram = document.getElementById('filtroSaram').value.toUpperCase().trim();
+        const nome = document.getElementById('filtroNome').value.toUpperCase().trim();
+        const perfil = document.getElementById('filtroPerfil').value.toUpperCase().trim();
+
+        const filtrados = todosUsuarios.filter(u => {
+          const matchSaram = saram === "" || (u.saram && u.saram.toString().toUpperCase().includes(saram));
+          const matchNome = nome === "" || (u.nome && u.nome.toUpperCase().includes(nome));
+          const matchPerfil = perfil === "" || (u.perfil && u.perfil.toUpperCase().includes(perfil));
+          return matchSaram && matchNome && matchPerfil;
+        });
+
+        renderizarTabelaUsers(filtrados);
+      }
+
+      function limparFiltroUsers() {
+        document.getElementById('filtroSaram').value = "";
+        document.getElementById('filtroNome').value = "";
+        document.getElementById('filtroPerfil').value = "";
+        renderizarTabelaUsers(todosUsuarios);
+      }
+
+      function renderizarTabelaUsers(lista) {
+        const tbody = document.getElementById('corpo-tabela');
+        tbody.innerHTML = '';
+        if (lista.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="4" class="text-center text-muted py-3">Nenhum usuário encontrado.</td></tr>';
+        } else {
+          const esc = v => (v === undefined || v === null) ? '' : String(v).replace(/'/g, "\\'");
+          lista.forEach(u => {
+            const badges = (u.perfil || '').split(',').map(p => `<span class="badge bg-secondary me-1">${p.trim()}</span>`).join('');
+            const btnEditar = `<button class="btn btn-sm btn-outline-primary py-0 px-1 me-1" title="Editar Usuário" onclick="iniciarEdicao(${u.linha}, '${esc(u.saram)}', '${esc(u.nome)}', '${esc(u.perfil)}')"><i class="bi bi-pencil"></i></button>`;
+            const btnExcluir = `<button class="btn btn-sm btn-outline-danger py-0 px-1" title="Excluir Usuário" onclick="abrirConfirmacaoExclusao(${u.linha}, '${esc(u.saram)}')"><i class="bi bi-trash"></i></button>`;
+
+            tbody.innerHTML += `<tr><td class="fw-bold align-middle">${u.saram}</td><td class="align-middle">${u.nome}</td><td class="align-middle">${badges}</td><td class="text-center text-nowrap align-middle">${btnEditar}${btnExcluir}</td></tr>`;
+          });
+        }
+        document.getElementById('load-tabela').classList.add('d-none');
+        document.getElementById('tabela-users').classList.remove('d-none');
+      }
+
+      function iniciarEdicao(linha, saram, nome, perfil) {
+        window.scrollTo(0, 0);
+        document.getElementById('titulo-form').innerText = "Editar Usuário";
+        document.getElementById('linha-edicao').value = linha;
+        document.getElementById('saram').value = saram;
+        document.getElementById('nome').value = nome;
+        document.getElementById('senha').value = "";
+        document.getElementById('dica-senha').classList.remove('d-none');
+
+        document.querySelectorAll('input[name="chk_perfil"]').forEach(cb => cb.checked = false);
+        if (perfil) {
+          perfil.split(',').forEach(p => {
+            const cb = document.getElementById('chk_' + p.trim().toUpperCase());
+            if (cb) cb.checked = true;
+          });
+        }
+
+        const btnSalvar = document.getElementById('btn-salvar');
+        btnSalvar.disabled = false;
+        btnSalvar.innerHTML = '<i class="bi bi-arrow-repeat"></i> ATUALIZAR USUÁRIO';
+        document.getElementById('btn-cancelar').classList.remove('d-none');
+      }
+
+      function cancelarEdicao() {
+        document.getElementById('form-user').reset();
+        document.getElementById('linha-edicao').value = "";
+        document.getElementById('titulo-form').innerText = "Criar Novo Usuário";
+        document.getElementById('dica-senha').classList.add('d-none');
+        document.querySelectorAll('input[name="chk_perfil"]').forEach(cb => cb.checked = false);
+
+        const btnSalvar = document.getElementById('btn-salvar');
+        btnSalvar.disabled = false;
+        btnSalvar.innerHTML = '<i class="bi bi-save"></i> CADASTRAR USUÁRIO';
+        document.getElementById('btn-cancelar').classList.add('d-none');
+      }
+
+      function abrirConfirmacaoExclusao(linha, saram) {
+        linhaParaExcluir = linha;
+        saramParaExcluir = saram;
+        document.getElementById('modalConfirmacaoBody').innerHTML = `Tem certeza que deseja apagar o usuário <b>${saram}</b> permanentemente?`;
+        modalConfirmaObj.show();
+      }
+
+      document.getElementById('btnConfirmaExclusao').addEventListener('click', function() {
+        modalConfirmaObj.hide();
+        document.getElementById('load-tabela').classList.remove('d-none');
+        document.getElementById('tabela-users').classList.add('d-none');
+
+        chamarBackend('excluirUsuario', { linha: linhaParaExcluir, saram: saramParaExcluir, autor: autorLogado })
+          .then(res => {
+            mostrarAviso(res, 'success');
+            carregarTabela();
+          })
+          .catch(e => {
+            mostrarAviso("Erro ao excluir usuário: " + e.message, 'error');
+            carregarTabela();
+          });
+      });
+    </script>
+  </body>
+</html>
