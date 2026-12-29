@@ -1,168 +1,202 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="Gestão GAP-BE">
-  <meta name="theme-color" content="#1A365D">
-  <link rel="manifest" href="manifest.json">
-  <link rel="apple-touch-icon" href="https://lh3.googleusercontent.com/d/1hLHrX8zWkOv6Z6NRPUGHi2Q1MMisdvcs">
-  <title>Login - GAP-BE</title>
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Gestão GAP-BE">
+    <meta name="theme-color" content="#1e3a8a">
+    <link rel="manifest" href="manifest.json">
+    <link rel="apple-touch-icon" href="https://lh3.googleusercontent.com/d/1hLHrX8zWkOv6Z6NRPUGHi2Q1MMisdvcs">
+    <title>Login - GAP-BE</title>
 
-  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css">
+    <style>
+      body {
+        background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        padding: 20px;
+      }
+      .login-card {
+        background: #ffffff;
+        border-radius: 20px;
+        box-shadow: 0 15px 35px rgba(0, 0, 0, 0.3);
+        width: 100%;
+        max-width: 420px;
+        overflow: hidden;
+      }
+      .login-header {
+        background: #1e3a8a;
+        color: white;
+        padding: 30px 20px;
+        text-align: center;
+        border-bottom: 5px solid #3b82f6;
+      }
+      .logo-box {
+        width: 110px;
+        height: 110px;
+        background: transparent;
+        margin: 0 auto 10px auto;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .logo-img {
+        max-width: 100%;
+        max-height: 100%;
+        object-fit: contain;
+        filter: drop-shadow(0px 4px 6px rgba(0,0,0,0.4));
+      }
+      .form-control:focus {
+        border-color: #3b82f6;
+        box-shadow: 0 0 0 0.25rem rgba(59, 130, 246, 0.25);
+      }
+      .btn-login {
+        background: #1e3a8a;
+        border: none;
+        padding: 12px;
+        font-weight: bold;
+        font-size: 1.05rem;
+        border-radius: 10px;
+        transition: all 0.3s ease;
+      }
+      .btn-login:hover {
+        background: #1d4ed8;
+        transform: translateY(-2px);
+      }
 
-  <style>
-    body {
-      background: linear-gradient(135deg, #0f172a 0%, #1A365D 60%, #2B6CB0 100%);
-      font-family: 'Segoe UI', Tahoma, sans-serif;
-      min-height: 100vh;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 20px;
-    }
-    .login-card {
-      width: 100%;
-      max-width: 410px;
-      border: none;
-      border-radius: 16px;
-      box-shadow: 0 15px 35px rgba(0, 0, 0, 0.35);
-      overflow: hidden;
-    }
-    .login-header {
-      background-color: #1A365D;
-      color: white;
-      padding: 28px 20px 22px;
-      text-align: center;
-      border-bottom: 4px solid #2B6CB0;
-    }
-    .logo-om {
-      width: 78px;
-      height: 78px;
-      object-fit: contain;
-      margin-bottom: 10px;
-      background: white;
-      border-radius: 50%;
-      padding: 6px;
-      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.25);
-    }
-  </style>
-</head>
-<body>
+      /* --- CSS DO OLHO MÁGICO --- */
+      .password-container {
+        position: relative;
+      }
+      .password-toggle {
+        position: absolute;
+        top: 50%;
+        right: 15px;
+        transform: translateY(-50%);
+        cursor: pointer;
+        color: #6c757d;
+        z-index: 10;
+        font-size: 1.2rem;
+      }
+      .password-toggle:hover {
+        color: #1e3a8a;
+      }
+    </style>
+  </head>
+  <body>
 
-  <div class="card login-card">
-    <div class="login-header">
-      <img src="https://lh3.googleusercontent.com/d/1hLHrX8zWkOv6Z6NRPUGHi2Q1MMisdvcs" alt="Brasão GAP-BE" class="logo-om">
-      <h5 class="fw-bold mb-0">Sistema Integrado de Chamada</h5>
-      <small class="text-light opacity-75">Grupamento de Apoio de Belém (GAP-BE)</small>
+    <div class="login-card">
+      <div class="login-header">
+        <div class="logo-box">
+          <img src="https://lh3.googleusercontent.com/d/1hLHrX8zWkOv6Z6NRPUGHi2Q1MMisdvcs" alt="Logo GAP-BE" class="logo-img">
+        </div>
+        <h5 class="fw-bold mb-1">SISTEMA INTEGRADO DE CHAMADA</h5>
+      </div>
+
+      <div class="p-4">
+        <form id="form-login" onsubmit="event.preventDefault(); efetuarLogin();">
+          <div class="mb-3">
+            <label class="form-label fw-bold text-secondary"><i class="bi bi-person-badge"></i> Usuário</label>
+            <input type="text" id="usuario" class="form-control form-control-lg fs-6" placeholder="Digite seu usuário..." autocomplete="username" required oninput="this.value = this.value.toUpperCase()">
+          </div>
+
+          <div class="mb-4">
+            <label class="form-label fw-bold text-secondary"><i class="bi bi-key-fill"></i> Senha de Acesso</label>
+
+            <div class="password-container">
+              <input type="password" id="senha" class="form-control form-control-lg fs-6" placeholder="Digite sua senha..." style="padding-right: 45px;" autocomplete="current-password" required>
+              <i class="bi bi-eye-slash-fill password-toggle" id="toggleSenha" onclick="alternarSenha()"></i>
+            </div>
+          </div>
+
+          <button type="submit" class="btn btn-primary w-100 btn-login shadow" id="btn-entrar">
+            <i class="bi bi-box-arrow-in-right"></i> ENTRAR NO SISTEMA
+          </button>
+        </form>
+      </div>
     </div>
 
-    <div class="card-body p-4 bg-white">
-      <div id="alerta-login" class="alert alert-danger d-none text-center small py-2 mb-3"></div>
-
-      <form id="form-login" onsubmit="autenticar(event)">
-        <div class="mb-3">
-          <label for="input-usuario" class="form-label fw-bold text-secondary small">
-            <i class="bi bi-person-badge"></i> USUÁRIO / SARAM
-          </label>
-          <input type="text" id="input-usuario" class="form-control form-control-lg"
-                 placeholder="Digite seu SARAM ou usuário" autocomplete="username" required
-                 oninput="this.value = this.value.toUpperCase()">
-        </div>
-
-        <div class="mb-4">
-          <label for="input-senha" class="form-label fw-bold text-secondary small">
-            <i class="bi bi-lock"></i> SENHA
-          </label>
-          <div class="input-group input-group-lg">
-            <input type="password" id="input-senha" class="form-control"
-                   placeholder="Digite sua senha" autocomplete="current-password" required>
-            <button type="button" class="btn btn-outline-secondary" onclick="alternarSenha()" title="Mostrar/Ocultar senha">
-              <i class="bi bi-eye" id="icone-olho"></i>
-            </button>
+    <div class="modal fade" id="modalErro" tabindex="-1">
+      <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-danger">
+          <div class="modal-header bg-danger text-white">
+            <h5 class="modal-title fw-bold"><i class="bi bi-exclamation-triangle"></i> Falha de Acesso</h5>
+            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+          </div>
+          <div class="modal-body text-center fs-5 py-4" id="msgErro"></div>
+          <div class="modal-footer justify-content-center">
+            <button type="button" class="btn btn-secondary w-50" data-bs-dismiss="modal">OK</button>
           </div>
         </div>
-
-        <button type="submit" id="btn-login" class="btn btn-primary w-100 fw-bold py-2 fs-5 shadow-sm">
-          <i class="bi bi-box-arrow-in-right"></i> ENTRAR
-        </button>
-      </form>
+      </div>
     </div>
 
-    <div class="card-footer bg-light text-center text-muted small py-2">
-      GAP-BE &copy; Comando e Controle
-    </div>
-  </div>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="api.js"></script>
+    <script>
+      let modalErroObj;
 
-  <script src="api.js"></script>
-  <script>
-    window.onload = function() {
-      // Se já houver sessão ativa na aba, entra direto no Painel
-      if (sessionStorage.getItem('gap_perfil') && sessionStorage.getItem('gap_usuario')) {
-        navegarPara('home');
-      }
-    };
-
-    function alternarSenha() {
-      const campo = document.getElementById('input-senha');
-      const icone = document.getElementById('icone-olho');
-      if (campo.type === 'password') {
-        campo.type = 'text';
-        icone.className = 'bi bi-eye-slash';
-      } else {
-        campo.type = 'password';
-        icone.className = 'bi bi-eye';
-      }
-    }
-
-    function mostrarErro(msg) {
-      const alerta = document.getElementById('alerta-login');
-      alerta.innerHTML = `<i class="bi bi-exclamation-triangle-fill"></i> ${msg}`;
-      alerta.classList.remove('d-none');
-    }
-
-    async function autenticar(event) {
-      event.preventDefault();
-
-      const usuario = document.getElementById('input-usuario').value.trim();
-      const senha = document.getElementById('input-senha').value;
-      const btn = document.getElementById('btn-login');
-      const alerta = document.getElementById('alerta-login');
-
-      if (!usuario || !senha) {
-        mostrarErro("Preencha usuário/SARAM e senha.");
-        return;
-      }
-
-      alerta.classList.add('d-none');
-      btn.disabled = true;
-      btn.innerHTML = '<span class="spinner-border spinner-border-sm"></span> VERIFICANDO...';
-
-      try {
-        const res = await chamarBackend('autenticarUsuario', {
-          usuario: usuario,
-          senha: senha
-        });
-
-        if (res && res.sucesso) {
-          sessionStorage.setItem('gap_usuario', res.nome);
-          sessionStorage.setItem('gap_saram', usuario.toUpperCase());
-          sessionStorage.setItem('gap_perfil', res.perfil);
+      window.onload = function() {
+        modalErroObj = new bootstrap.Modal(document.getElementById('modalErro'));
+        if (sessionStorage.getItem('gap_perfil')) {
           navegarPara('home');
-        } else {
-          mostrarErro((res && res.mensagem) ? res.mensagem : "Usuário ou senha inválidos.");
-          btn.disabled = false;
-          btn.innerHTML = '<i class="bi bi-box-arrow-in-right"></i> ENTRAR';
         }
-      } catch (erro) {
-        mostrarErro("Erro de conexão com o servidor: " + erro.message);
-        btn.disabled = false;
-        btn.innerHTML = '<i class="bi bi-box-arrow-in-right"></i> ENTRAR';
+      };
+
+      function alternarSenha() {
+        const inputSenha = document.getElementById("senha");
+        const icone = document.getElementById("toggleSenha");
+        if (inputSenha.type === "password") {
+          inputSenha.type = "text";
+          icone.classList.replace("bi-eye-slash-fill", "bi-eye-fill");
+        } else {
+          inputSenha.type = "password";
+          icone.classList.replace("bi-eye-fill", "bi-eye-slash-fill");
+        }
       }
-    }
-  </script>
-</body>
+
+      function efetuarLogin() {
+        const user = document.getElementById('usuario').value.trim().toUpperCase();
+        const pass = document.getElementById('senha').value;
+        const btn = document.getElementById('btn-entrar');
+
+        if (!user || !pass.trim()) {
+          document.getElementById('msgErro').innerText = "Preencha o Usuário e a Senha.";
+          modalErroObj.show();
+          return;
+        }
+
+        btn.disabled = true;
+        btn.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Autenticando...';
+
+        chamarBackend('autenticarUsuario', { usuario: user, senha: pass })
+          .then(res => {
+            if (res && res.sucesso) {
+              sessionStorage.setItem('gap_usuario', res.nome);
+              sessionStorage.setItem('gap_saram', user);
+              sessionStorage.setItem('gap_perfil', res.perfil);
+              navegarPara('home');
+            } else {
+              document.getElementById('msgErro').innerText = (res && res.mensagem) ? res.mensagem : "Usuário ou senha inválidos.";
+              modalErroObj.show();
+              btn.disabled = false;
+              btn.innerHTML = '<i class="bi bi-box-arrow-in-right"></i> ENTRAR NO SISTEMA';
+            }
+          })
+          .catch(e => {
+            document.getElementById('msgErro').innerText = "Erro no servidor: " + e.message;
+            modalErroObj.show();
+            btn.disabled = false;
+            btn.innerHTML = '<i class="bi bi-box-arrow-in-right"></i> ENTRAR NO SISTEMA';
+          });
+      }
+    </script>
+  </body>
 </html>
