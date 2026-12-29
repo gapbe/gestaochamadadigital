@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="theme-color" content="#0f172a">
+    <link rel="manifest" href="manifest.json">
+    <link rel="apple-touch-icon" href="https://lh3.googleusercontent.com/d/1hLHrX8zWkOv6Z6NRPUGHi2Q1MMisdvcs">
+    <title>Auditoria - GAP-BE</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css">
+    <style>
+      body { background-color: #f8f9fa; font-family: 'Segoe UI', Tahoma, sans-serif; padding-bottom: 30px; }
+      .app-header { background-color: #0f172a; color: white; padding: 15px; border-bottom: 4px solid #dc2626; }
+      .card { border-radius: 10px; box-shadow: 0 4px 6px rgba(0,0,0,0.08); margin-top: 20px; }
+      .table-sm td, .table-sm th { font-size: 0.85em; vertical-align: middle; }
+    </style>
+  </head>
+  <body>
+    <div class="app-header">
+      <div class="d-flex justify-content-between align-items-center px-2">
+        <button class="btn btn-sm btn-outline-light" onclick="voltarHome()"><i class="bi bi-house"></i> Menu Principal</button>
+        <h5 class="mb-0 fw-bold text-center flex-grow-1"><i class="bi bi-eye-fill"></i> Auditoria do Sistema</h5>
+        <div style="width: 110px;"></div>
+      </div>
+    </div>
+
+    <div class="container-fluid px-4">
+      <div class="card p-3 mb-4">
+        <h6 class="fw-bold text-secondary mb-3"><i class="bi bi-funnel"></i> Filtros de Log</h6>
+        <form onsubmit="event.preventDefault(); buscarLogs();">
+          <div class="row g-2 align-items-end">
+            <div class="col-12 col-md-3">
+              <label class="form-label fw-bold small">Data Inicial</label>
+              <input type="date" id="dataInicio" class="form-control form-control-sm border-danger">
+            </div>
+            <div class="col-12 col-md-3">
+              <label class="form-label fw-bold small">Data Final</label>
+              <input type="date" id="dataFim" class="form-control form-control-sm border-danger">
+            </div>
+            <div class="col-12 col-md-3">
+              <label class="form-label fw-bold small">Usuário (Nome ou SARAM)</label>
+              <input type="text" id="usuarioFiltro" class="form-control form-control-sm" placeholder="Ex: LAMEGO">
+            </div>
+            <div class="col-12 col-md-2">
+              <label class="form-label fw-bold small">Ação</label>
+              <input type="text" id="acaoFiltro" class="form-control form-control-sm" placeholder="Ex: LOGIN">
+            </div>
+            <div class="col-12 col-md-1">
+              <button type="submit" class="btn btn-danger btn-sm w-100 fw-bold"><i class="bi bi-search"></i> BUSCAR</button>
+            </div>
+          </div>
+        </form>
+      </div>
+
+      <div class="card p-3">
+        <div class="text-center py-4" id="load-logs" style="display: none;">
+          <div class="spinner-border text-danger" role="status"></div>
+          <p class="mt-2 mb-0">Buscando trilhas de segurança...</p>
+        </div>
+        <div class="table-responsive">
+          <table class="table table-bordered table-striped table-sm" id="tabela-logs">
+            <thead class="table-dark">
+              <tr>
+                <th>Data / Hora</th>
+                <th>Usuário</th>
+                <th>Ação Realizada</th>
+                <th>Detalhes do Evento</th>
+              </tr>
+            </thead>
+            <tbody id="corpo-logs"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <script src="api.js"></script>
+    <script>
+      window.onload = function() {
+        if (!exigirSessao()) return;
+
+        const tzOffset = (new Date()).getTimezoneOffset() * 60000;
+        const hojeIso = (new Date(Date.now() - tzOffset)).toISOString().split('T')[0];
+        document.getElementById('dataInicio').value = hojeIso;
+        document.getElementById('dataFim').value = hojeIso;
+        buscarLogs();
+      };
+
+      function buscarLogs() {
+        const f = {
+          dataInicio: document.getElementById('dataInicio').value,
+          dataFim: document.getElementById('dataFim').value,
+          usuario: document.getElementById('usuarioFiltro').value,
+          acao: document.getElementById('acaoFiltro').value
+        };
+
+        document.getElementById('load-logs').style.display = 'block';
+        document.getElementById('tabela-logs').style.display = 'none';
+
+        chamarBackend('obterDadosAuditoria', { filtros: f })
+          .then(renderizarLogs)
+          .catch(e => {
+            document.getElementById('load-logs').style.display = 'none';
+            document.getElementById('tabela-logs').style.display = 'table';
+            document.getElementById('corpo-logs').innerHTML = `<tr><td colspan="4" class="text-center text-danger py-3">Erro ao consultar auditoria: ${e.message}</td></tr>`;
+          });
+      }
+
+      function renderizarLogs(dados) {
+        const tbody = document.getElementById('corpo-logs');
+        tbody.innerHTML = '';
+
+        if (!dados || dados.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="4" class="text-center text-muted py-3">Nenhum evento registrado no período.</td></tr>';
+        } else {
+          dados.forEach(r => {
+            const acaoStr = r.acao ? String(r.acao) : "";
+            const acaoBadge = (acaoStr.includes("FALHA") || acaoStr.includes("EXCLUIR"))
+              ? `<span class="badge bg-danger">${acaoStr}</span>`
+              : `<span class="badge bg-secondary">${acaoStr}</span>`;
+            tbody.innerHTML += `<tr><td class="text-nowrap">${r.dataHora}</td><td class="fw-bold">${r.usuario}</td><td>${acaoBadge}</td><td>${r.detalhes}</td></tr>`;
+          });
+        }
+
+        document.getElementById('load-logs').style.display = 'none';
+        document.getElementById('tabela-logs').style.display = 'table';
+      }
+    </script>
+  </body>
+</html>
